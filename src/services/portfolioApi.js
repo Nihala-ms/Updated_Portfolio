@@ -1,7 +1,7 @@
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  "https://portfolio-updated-chcaihqwn-nihala-ms-projects.vercel.app";
+  "https://portfolio-updated-delta-azure.vercel.app";
   
 export async function sendPortfolioMessage(message) {
   const response = await fetch(
