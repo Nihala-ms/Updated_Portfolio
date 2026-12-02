@@ -1,14 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0d0a17;
+  --color-panel: #151025;
+}
+
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
 }
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
-  background: #0f0d14;
-  color: white;
+  font-family: var(--font-sans);
+  background: var(--color-ink);
+  color: #f3efff;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -16,6 +25,90 @@ body {
 }
 
 ::selection {
-  background: #6d28d9;
-  color: white;
+  background: #7c3aed;
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
+}
+
+/* Soft dotted grid behind the whole page */
+.dots {
+  background-image: radial-gradient(rgba(196, 181, 253, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
+}
+
+/* Slow ambient glow */
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(50px, -40px) scale(1.12); }
+}
+.glow {
+  animation: drift 18s ease-in-out infinite;
+}
+
+/* Tech marquee */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Blinking cursor */
+@keyframes blink {
+  50% { opacity: 0; }
+}
+.caret {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Cursor-follow spotlight used on project cards */
+.spot {
+  position: relative;
+  overflow: hidden;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(
+    380px circle at var(--x, 50%) var(--y, 50%),
+    rgba(167, 139, 250, 0.18),
+    transparent 45%
+  );
+}
+.spot:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Second marquee runs the other way */
+.marquee-reverse .marquee-track {
+  animation-direction: reverse;
+  animation-duration: 45s;
+}
+
+/* Big outlined marquee text */
+.outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(196, 181, 253, 0.4);
 }

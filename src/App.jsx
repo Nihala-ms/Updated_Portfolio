@@ -1,1817 +1,662 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useInView, useScroll, useSpring } from "framer-motion";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Award,
-  BookOpen,
-  Bot,
-  BriefcaseBusiness,
-  Check,
-  ChevronRight,
-  Code2,
-  Compass,
-  Download,
-  ExternalLink,
-  FileText,
-  GraduationCap,
-  Layers3,
-  Mail,
-  Menu,
-  MessageCircle,
-  Search,
-  Send,
-  Sparkles,
-  Terminal,
-  X,
-  ChartNoAxesCombined,
-  Globe,
+  ArrowUpRight, Bot, ChevronRight, Download, ExternalLink, FileText, Mail, Menu,
+  Monitor, Send, Smartphone, X, Zap,
 } from "lucide-react";
+import { FaGithub, FaLinkedinIn } from "react-icons/fa";
+import { projects, certifications, journey, skillGroups, techStack, roles } from "./portfolioData";
+import { apiRequest } from "./api";
+import { content } from "./content";
+import PortfolioAssistant from "./Twin";
 
-import { FaGithub, FaLinkedinIn, FaReact, FaNodeJs } from "react-icons/fa";
-import {
-  SiMongodb,
-  SiJavascript,
-  SiExpress,
-  SiTailwindcss,
-} from "react-icons/si";
+/* ========================= CONSTANTS ========================= */
 
-/* =========================================================
-   BACKEND CONFIGURATION
-========================================================= */
+const nav = [
+  { id: "overview", label: "Home" },
+  { id: "about", label: "About" },
+  { id: "projects", label: "Projects" },
+  { id: "skills", label: "Skills" },
+  { id: "journey", label: "Journey" },
+  { id: "certifications", label: "Certificates" },
+  { id: "contact", label: "Contact" },
+];
+const navIds = nav.map((n) => n.id);
+const featured = content.featured.map((t) => projects.find((p) => p.title === t)).filter(Boolean);
+const practice = projects.filter((p) => !content.featured.includes(p.title));
+const liveProjects = [...featured, ...practice].filter((p) => p.live);
+const track = (name, params = {}) => {
+  try { window.gtag?.("event", name, params); } catch { /* analytics unavailable, ignore */ }
+};
+const hasText = (o) => !!o && Object.values(o).some((v) => typeof v === "string" && v.trim());
+const marqueeWords = ["Open to work", "React", "Node.js", "MongoDB", "SEO", "Let's build something"];
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-"https://portfolio-updated-m637pl9qs-nihala-ms-projects.vercel.app"
-).replace(/\/+$/, "");
+const inputClass =
+  "mt-2 w-full rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-sm font-normal text-white outline-none transition placeholder:text-white/30 focus:border-violet-400";
 
-async function apiRequest(endpoint, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+/* ========================= HELPERS ========================= */
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      data.message ||
-        data.error ||
-        `Request failed with status ${response.status}`
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-45% 0px -50% 0px" }
     );
-  }
-
-  return data;
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
 }
 
-/* =========================================================
-   PROJECTS
-========================================================= */
-
-const projects = [
-  {
-    number: "01",
-    title: "Insurance Management System",
-    type: "Full-stack application",
-    description:
-      "Manage insurance policies, user accounts, and claim submissions through dedicated user and admin workflows.",
-    tech: ["React", "Node.js", "Express", "MongoDB"],
-    icon: "shield",
-    accent: "from-violet-100 via-fuchsia-50 to-white",
-    live: "https://insurance-management-systems-kqop-f3mhvgceb-nihala-ms-projects.vercel.app/",
-    github: "https://github.com/Nihala-ms/insurance-management-systems",
-  },
-  {
-    number: "02",
-    title: "SmartMoney",
-    type: "Personal finance",
-    description:
-      "A finance dashboard for organizing transactions, setting budgets, and understanding spending habits.",
-    tech: ["React", "Node.js", "Express", "MongoDB"],
-    icon: "money",
-    accent: "from-emerald-100 via-teal-50 to-white",
-    live: "https://smart-money-client-iyc2b7gu9-nihala-ms-projects.vercel.app/",
-    github: "https://github.com/Nihala-ms/smart-money",
-  },
-  {
-    number: "03",
-    title: "TripMate",
-    type: "Travel planning",
-    description:
-      "A travel planning experience for organizing trips and exploring destinations in a responsive interface.",
-    tech: ["React", "Tailwind CSS", "REST API"],
-    icon: "travel",
-    accent: "from-sky-100 via-indigo-50 to-white",
-    live: "https://tripmate-apps-gabtqr3wl-nihala-ms-projects.vercel.app/",
-    github: "https://github.com/Nihala-ms/tripmate",
-  },
-
-  // These two projects are intentionally placed early
-  // so they appear in the second row on wide desktop screens.
-
-  {
-    number: "13",
-    title: "PDF Lite",
-    type: "PDF compression tool",
-    description:
-      "A browser-based PDF compression tool with multiple optimization options. Files stay on the user's device. Practiced SEO, GA4 event tracking, and privacy-conscious analytics implementation.",
-    tech: [
-      "React",
-      "JavaScript",
-      "Google Analytics 4",
-      "Event Tracking",
-      "SEO",
-    ],
-    icon: "pdf",
-    accent: "from-sky-100 via-violet-50 to-white",
-    live: "https://pdf-lite-two.vercel.app/?utm_source=portfolio&utm_medium=project&utm_campaign=pdflite_launch",
-    github: "",
-  },
-  {
-    number: "14",
-    title: "Everyday Kitchens",
-    type: "Recipe website",
-    description:
-      "A recipe discovery website with category browsing and detailed recipe pages. Practiced technical SEO, Google Search Console, sitemap submission, Recipe structured data, and GA4 measurement.",
-    tech: [
-      "Next.js",
-      "React",
-      "Tailwind CSS",
-      "TypeScript",
-      "MongoDB",
-      "Google Analytics 4",
-      "Google Search Console",
-      "Recipe Schema",
-    ],
-    icon: "kitchen",
-    accent: "from-emerald-100 via-green-50 to-white",
-    live: "https://everyday-kitchens.vercel.app/?utm_source=portfolio&utm_medium=project&utm_campaign=everyday_kitchens_launch",
-    github: "https://github.com/Nihala-ms/Everyday-kitchen",
-  },
-  {
-    number: "04",
-    title: "CineSpot",
-    type: "Movie discovery",
-    description:
-      "A movie discovery interface designed to make browsing film information simple and engaging.",
-    tech: ["React", "JavaScript", "CSS"],
-    icon: "movie",
-    accent: "from-rose-100 via-orange-50 to-white",
-    live: "https://cine-spot-17ct2d75v-nihala-ms-projects.vercel.app/",
-    github: "https://github.com/Nihala-ms/CineSpot",
-  },
-  {
-    number: "05",
-    title: "Weather App",
-    type: "API integration",
-    description:
-      "A responsive weather application that retrieves weather information from an external API.",
-    tech: ["React", "JavaScript", "Weather API"],
-    icon: "weather",
-    accent: "from-amber-100 via-yellow-50 to-white",
-    live: "https://whether-gpriuc7kw-nihala-ms-projects.vercel.app/",
-    github: "https://github.com/Nihala-ms/whether-app",
-  },
-  {
-    number: "06",
-    title: "Novena Care+",
-    type: "Healthcare platform",
-    description:
-      "A healthcare platform with appointment workflows, doctor approval, e-prescriptions, and pharmacy features.",
-    tech: ["Python", "Django", "SQLite"],
-    icon: "health",
-    accent: "from-pink-100 via-violet-50 to-white",
-    live: "",
-    github: "https://github.com/Nihala-ms/telemedicine",
-  },
-  {
-    number: "07",
-    title: "CareerPrep AI",
-    type: "AI interview preparation",
-    description:
-      "An AI-powered interview practice application that generates developer interview questions, evaluates answers, and provides a final performance score.",
-    tech: ["React", "Node.js", "Express", "Google GenAI"],
-    icon: "career",
-    accent: "from-violet-100 via-indigo-50 to-white",
-    live: "https://careerprep-ai-app.vercel.app/",
-    github: "https://github.com/Nihala-ms/careerprep-ai",
-  },
-  {
-    number: "08",
-    title: "Cake Gallery",
-    type: "Cake showcase",
-    description:
-      "A responsive cake gallery for browsing cake designs through an attractive interface with JavaScript and API-based functionality.",
-    tech: ["React", "JavaScript", "Fetch API"],
-    icon: "cake",
-    accent: "from-pink-100 via-rose-50 to-white",
-    live: "",
-    github: "",
-  },
-  {
-    number: "09",
-    title: "Task Manager",
-    type: "Productivity app",
-    description:
-      "A task management application for creating tasks, organizing priorities, tracking due dates, and managing active and completed work.",
-    tech: ["React", "Tailwind CSS", "Node.js", "Express", "MongoDB"],
-    icon: "task",
-    accent: "from-sky-100 via-cyan-50 to-white",
-    live: "https://neon-task-manager-app.vercel.app/",
-    github: "https://github.com/Nihala-ms/neon-task-manager",
-  },
-  {
-    number: "10",
-    title: "Aspire Hub",
-    type: "Job portal",
-    description:
-      "A job portal that helps users explore job opportunities through job listings, search, and filtering features.",
-    tech: ["Python", "Django", "MySQL", "HTML", "CSS"],
-    icon: "aspire",
-    accent: "from-emerald-100 via-teal-50 to-white",
-    live: "",
-    github: "",
-  },
-  {
-    number: "11",
-    title: "E-commerce Website",
-    type: "Online shopping",
-    description:
-      "An e-commerce website with product browsing and a user-friendly shopping interface.",
-    tech: ["React", "JavaScript", "CSS"],
-    icon: "ecommerce",
-    accent: "from-amber-100 via-orange-50 to-white",
-    live: "",
-    github: "",
-  },
-  {
-    number: "12",
-    title: "Recipe App",
-    type: "Recipe discovery",
-    description:
-      "A recipe application for exploring food ideas and displaying recipe information through an interactive interface.",
-    tech: ["React", "JavaScript", "REST API"],
-    icon: "recipe",
-    accent: "from-lime-100 via-green-50 to-white",
-    live: "",
-    github: "",
-  },
-];
-
-/* =========================================================
-   CERTIFICATIONS
-========================================================= */
-
-const certifications = [
-  {
-    number: "01",
-    title: "Fundamentals of Digital Marketing",
-    organization: "Google Skillshop",
-    year: "2026",
-    description:
-      "Completed foundational learning in digital marketing concepts and online marketing practices.",
-    icon: "google",
-  },
-  {
-    number: "02",
-    title: "MERN Stack Development Course & Internship Program",
-    organization: "Luminar Technolab",
-    year: "2025–2026",
-    description:
-      "Training in modern full-stack web development using React, Node.js, Express, and MongoDB.",
-    icon: "mern",
-  },
-  {
-    number: "03",
-    title: "Python Django Course",
-    organization: "Vidhya Academy of Science and Technology",
-    year: "2024",
-    description:
-      "Completed Python Django course training through the institution's IT centre.",
-    icon: "python",
-  },
-  {
-    number: "04",
-    title: "Office Automation",
-    organization: "Little Flower College, Guruvayoor",
-    year: "",
-    description:
-      "Completed Office Automation training during college studies.",
-    icon: "office",
-  },
-  {
-    number: "05",
-    title: "A Comprehensive Study on Prompt Engineering",
-    organization: "Research Paper Publication",
-    year: "",
-    description:
-      "Published a research paper exploring prompt engineering and its applications.",
-    icon: "research",
-  },
-];
-
-/* =========================================================
-   DEVELOPER JOURNEY
-========================================================= */
-
-const journey = [
-  {
-    year: "2026",
-    tag: "Experience",
-    title: "MERN Stack Internship",
-    place: "6 months of practical experience",
-    description:
-      "Practiced building web features, working with APIs, debugging issues, and improving responsive interfaces.",
-  },
-  {
-    year: "2026",
-    tag: "Training",
-    title: "MERN Stack Development",
-    place: "Luminar Technolab",
-    description:
-      "Focused on React, Node.js, Express, MongoDB, REST APIs, and full-stack application development.",
-  },
-  {
-    year: "2025",
-    tag: "Education",
-    title: "Master of Computer Applications",
-    place: "Vidya Academy of Science and Technology",
-    description:
-      "Completed postgraduate studies in computer applications and software development.",
-  },
-  {
-    year: "2023",
-    tag: "Education",
-    title: "BSc Computer Science",
-    place: "Little Flower College, Guruvayoor",
-    description:
-      "Built a foundation in programming, computer science concepts, and software development.",
-  },
-];
-
-/* =========================================================
-   SKILLS
-========================================================= */
-
-const skillGroups = [
-  {
-    title: "Frontend",
-    description: "Interfaces that feel clear and responsive.",
-    skills: ["HTML5", "CSS3", "JavaScript", "React", "Tailwind CSS"],
-  },
-  {
-    title: "Backend",
-    description: "APIs, server logic, and data handling.",
-    skills: ["Node.js", "Express.js", "MongoDB", "REST APIs"],
-  },
-  {
-    title: "Tools & workflow",
-    description: "Tools used across the build process.",
-    skills: [
-      "Git",
-      "GitHub",
-      "Figma",
-      "Python",
-      "Django",
-      "Responsive Design",
-    ],
-  },
-  {
-    title: "SEO & Analytics",
-    description:
-      "Practical website optimization, measurement, and search visibility.",
-    skills: [
-      "Google Analytics 4",
-      "Google Search Console",
-      "On-page SEO",
-      "Technical SEO",
-      "Keyword Research",
-      "UTM Tracking",
-      "Event Tracking",
-      "XML Sitemap",
-      "Structured Data",
-    ],
-  },
-];
-
-const techStack = [
-  { name: "React", Icon: FaReact, color: "text-cyan-600" },
-  { name: "Node.js", Icon: FaNodeJs, color: "text-green-600" },
-  { name: "MongoDB", Icon: SiMongodb, color: "text-emerald-600" },
-  { name: "JavaScript", Icon: SiJavascript, color: "text-amber-500" },
-  { name: "Express", Icon: SiExpress, color: "text-slate-600" },
-  { name: "Tailwind", Icon: SiTailwindcss, color: "text-sky-500" },
-];
-
-/* =========================================================
-   SECTION HEADER
-========================================================= */
-
-function SectionHeader({ kicker, title, text, number }) {
+function Typer({ words }) {
+  const [i, setI] = useState(0);
+  const [text, setText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    const word = words[i % words.length];
+    let delay = deleting ? 32 : 70;
+    if (!deleting && text === word) delay = 1500;
+    const id = setTimeout(() => {
+      if (!deleting && text === word) setDeleting(true);
+      else if (deleting && text === "") { setDeleting(false); setI((n) => n + 1); }
+      else setText(deleting ? word.slice(0, text.length - 1) : word.slice(0, text.length + 1));
+    }, delay);
+    return () => clearTimeout(id);
+  }, [text, deleting, i, words]);
   return (
-    <div className="mb-9 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="max-w-2xl">
-        <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-violet-600">
-          <span className="h-px w-7 bg-violet-400" />
-          {kicker}
-        </p>
+    <span className="text-violet-300">
+      {text}
+      <span className="caret ml-0.5 inline-block h-[1em] w-[3px] translate-y-[3px] bg-violet-300" />
+    </span>
+  );
+}
 
-        <h2 className="text-3xl font-bold tracking-tight text-[#2d2342] sm:text-4xl">
-          {title}
-        </h2>
+function Counter({ to }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const c = animate(0, to, { duration: 1.3, ease: "easeOut", onUpdate: (v) => setN(Math.round(v)) });
+    return () => c.stop();
+  }, [inView, to]);
+  return <span ref={ref}>{n}</span>;
+}
 
-        {text && (
-          <p className="mt-3 max-w-xl text-sm leading-7 text-[#786d89] sm:text-base">
-            {text}
-          </p>
-        )}
-      </div>
+const Reveal = ({ children, className = "", delay = 0 }) => (
+  <motion.div className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}>
+    {children}
+  </motion.div>
+);
 
-      {number && (
-        <span className="hidden font-mono text-sm text-violet-300 sm:block">
-          {number}
-        </span>
-      )}
+function Spot({ className = "", children }) {
+  const move = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`);
+  };
+  return (
+    <div onMouseMove={move} className={`spot rounded-2xl border border-white/10 bg-panel/70 transition hover:border-violet-400/40 ${className}`}>
+      {children}
     </div>
   );
 }
 
-/* =========================================================
-   PROJECT ICONS
-========================================================= */
+const Section = ({ id, title, text, children }) => (
+  <section id={id} className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+    <Reveal className="mb-12 max-w-2xl">
+      <h2 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{title}</h2>
+      {text && <p className="mt-4 leading-7 text-white/60">{text}</p>}
+    </Reveal>
+    {children}
+  </section>
+);
 
-function ProjectIcon({ type }) {
-  if (type === "shield") return <Layers3 size={34} />;
-  if (type === "money") return <BriefcaseBusiness size={34} />;
-  if (type === "travel") return <Compass size={34} />;
-  if (type === "movie") return <Code2 size={34} />;
-  if (type === "weather") return <Sparkles size={34} />;
-  if (type === "health") return <Check size={34} />;
-  if (type === "career") return <Bot size={34} />;
-  if (type === "cake") return <Sparkles size={34} />;
-  if (type === "task") return <Check size={34} />;
-  if (type === "aspire") return <GraduationCap size={34} />;
-  if (type === "ecommerce") return <BriefcaseBusiness size={34} />;
-  if (type === "recipe") return <Compass size={34} />;
-  if (type === "pdf") return <FileText size={34} />;
-  if (type === "kitchen") return <BookOpen size={34} />;
+const Marquee = ({ children, reverse = false, className = "" }) => (
+  <div className={`marquee overflow-hidden ${reverse ? "marquee-reverse" : ""} ${className}`} aria-hidden="true">
+    <div className="marquee-track">{children}{children}</div>
+  </div>
+);
 
-  return <MessageCircle size={34} />;
+/* ========================= HERO CODE CARD ========================= */
+
+const K = ({ c = "text-sky-300", children }) => <span className={c}>{children}</span>;
+const S = ({ children }) => <K c="text-emerald-300">{children}</K>;
+const codeLines = [
+  [0, <><K c="text-violet-400">const</K> <K>nihala</K> = {"{"}</>],
+  [1, <><K>role</K>: <S>"MERN Stack Developer"</S>,</>],
+  [1, <><K>stack</K>: [<S>"React"</S>, <S>"Node"</S>, <S>"MongoDB"</S>],</>],
+  [1, <><K>extras</K>: [<S>"SEO"</S>, <S>"GA4"</S>],</>],
+  [1, <><K>education</K>: <S>"MCA, 2025"</S>,</>],
+  [1, <><K>trainedAt</K>: <S>"Luminar Technolab"</S>,</>],
+  [1, <><K>experience</K>: <S>"6-month internship"</S>,</>],
+  [1, <><K>openToWork</K>: <K c="text-fuchsia-300">true</K>,</>],
+  [0, <>{"};"}</>],
+];
+
+function CodeCard() {
+  return (
+    <motion.div initial={{ opacity: 0, y: 30, rotate: 2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay: 0.5, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full max-w-md rounded-2xl border border-white/10 bg-panel/90 shadow-2xl shadow-violet-950/60">
+      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+        <span className="h-3 w-3 rounded-full bg-rose-400/80" />
+        <span className="h-3 w-3 rounded-full bg-amber-300/80" />
+        <span className="h-3 w-3 rounded-full bg-emerald-400/80" />
+        <span className="ml-3 font-mono text-xs text-white/40">nihala.js</span>
+      </div>
+      <div className="overflow-x-auto whitespace-pre p-5 font-mono text-[13px] leading-7 text-white/70">
+        {codeLines.map(([indent, node], i) => (
+          <motion.div key={i} style={{ paddingLeft: indent * 20 }} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1 + i * 0.2, duration: 0.4 }}>
+            {node}
+          </motion.div>
+        ))}
+        <span className="caret inline-block h-4 w-2 translate-y-0.5 bg-violet-300" />
+      </div>
+    </motion.div>
+  );
 }
 
-/* =========================================================
-   CERTIFICATION ICONS
-========================================================= */
+/* ========================= LIVE PREVIEW SHOWCASE ========================= */
 
-function CertificationIcon({ type }) {
-  if (type === "google") return <Award size={23} />;
-  if (type === "mern") return <Code2 size={23} />;
-  if (type === "python") return <Terminal size={23} />;
-  if (type === "office") return <FileText size={23} />;
-  if (type === "research") return <BookOpen size={23} />;
-
-  return <GraduationCap size={23} />;
-}
-
-/* =========================================================
-   PORTFOLIO TWIN - BACKEND CONNECTED SIDE CHAT
-========================================================= */
-
-function PortfolioAssistant({ onClose }) {
-  const [question, setQuestion] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      text: "Hi! I'm Nihala's Portfolio Twin. Ask me about her skills, projects, education, or internship experience.",
-    },
-  ]);
-
-  async function sendMessage(text = question) {
-    const clean = text.trim();
-
-    if (!clean || loading) return;
-
-    setError("");
-    setQuestion("");
-
-    setMessages((current) => [
-      ...current,
-      { role: "user", text: clean },
-    ]);
-
-    setLoading(true);
-
-    try {
-      const data = await apiRequest("/api/portfolio/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          message: clean,
-        }),
-      });
-
-      if (typeof data.reply !== "string" || !data.reply.trim()) {
-        throw new Error(
-          "The server responded, but no AI reply was received."
-        );
-      }
-
-      setMessages((current) => [
-        ...current,
-        { role: "assistant", text: data.reply.trim() },
-      ]);
-    } catch (err) {
-      console.error("Portfolio Twin error:", err);
-
-      setError(
-        err.message ||
-          "Unable to contact the AI assistant. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+function Showcase({ project, onPick }) {
+  const [mode, setMode] = useState("desktop");
+  const [running, setRunning] = useState(false); // after the first run, later picks load automatically
+  const host = (() => { try { return new URL(project.live).host; } catch { return project.live; } })();
 
   return (
-    <>
-      {/* Backdrop for small screens */}
-      <button
-        type="button"
-        aria-label="Close Portfolio Twin"
-        onClick={onClose}
-        className="fixed inset-0 z-[80] bg-[#211633]/25 backdrop-blur-[2px] sm:bg-transparent sm:backdrop-blur-0"
-      />
+    <div id="showcase" className="scroll-mt-28">
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
+        {liveProjects.map((p) => (
+          <button key={p.title} onClick={() => onPick(p, false)}
+            className={`relative shrink-0 rounded-full px-4 py-2 text-sm transition ${project.title === p.title ? "text-white" : "border border-white/10 text-white/55 hover:text-white"}`}>
+            {project.title === p.title && <motion.span layoutId="show-pill" className="absolute inset-0 rounded-full bg-violet-600" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
+            <span className="relative">{p.title}</span>
+          </button>
+        ))}
+      </div>
 
-      {/* Side chat panel */}
-      <section
-        role="dialog"
-        aria-label="Portfolio Twin chat"
-        className="fixed bottom-4 right-4 z-[90] flex h-[min(680px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-2xl shadow-violet-950/20 sm:bottom-6 sm:right-6"
-      >
-        <div className="flex items-center justify-between border-b border-violet-100 bg-white p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-violet-100 p-3 text-violet-700">
-              <Bot size={22} />
-            </div>
-
-            <div>
-              <h3 className="font-bold text-[#302342]">
-                Portfolio Twin
-              </h3>
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#8c809c]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Ask about my developer profile
-              </p>
-            </div>
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-panel/70 shadow-2xl shadow-violet-950/40">
+          <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+            <span className="hidden gap-1.5 sm:flex"><i className="h-2.5 w-2.5 rounded-full bg-rose-400/80" /><i className="h-2.5 w-2.5 rounded-full bg-amber-300/80" /><i className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" /></span>
+            <p className="min-w-0 flex-1 truncate rounded-lg bg-black/30 px-3 py-1.5 font-mono text-xs text-white/50">{host}</p>
+            <button onClick={() => setMode("desktop")} aria-label="Desktop view" className={`rounded-lg p-2 ${mode === "desktop" ? "bg-violet-600" : "text-white/50 hover:bg-white/10"}`}><Monitor size={15} /></button>
+            <button onClick={() => setMode("mobile")} aria-label="Mobile view" className={`rounded-lg p-2 ${mode === "mobile" ? "bg-violet-600" : "text-white/50 hover:bg-white/10"}`}><Smartphone size={15} /></button>
+            <a href={project.live} target="_blank" rel="noreferrer" aria-label="Open in a new tab" className="rounded-lg p-2 text-white/50 hover:bg-white/10"><ExternalLink size={15} /></a>
           </div>
-
-          <button
-            onClick={onClose}
-            aria-label="Close assistant"
-            className="rounded-xl p-2 text-[#786d89] transition hover:bg-violet-50 hover:text-violet-700"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#fdfbff] p-4 sm:p-5">
-          {messages.map((message, index) => (
-            <div
-              key={`${message.role}-${index}`}
-              className={`flex ${
-                message.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              <div
-                className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
-                  message.role === "user"
-                    ? "rounded-br-md bg-violet-600 text-white"
-                    : "rounded-bl-md border border-violet-100 bg-white text-[#554967] shadow-sm"
-                }`}
-              >
-                {message.text}
-              </div>
-            </div>
-          ))}
-
-          {loading && (
-            <div className="flex justify-start">
-              <div className="rounded-2xl border border-violet-100 bg-white px-4 py-3 text-sm text-violet-700">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-violet-500" />
-                  Portfolio Twin is thinking...
-                </span>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-700"
-            >
-              {error}
-              <button
-                onClick={() => setError("")}
-                className="ml-2 font-bold underline"
-              >
-                Dismiss
+          <div className="flex min-h-[340px] justify-center bg-black/30 p-3 sm:p-4">
+            {running ? (
+              <iframe key={project.title} title={`${project.title} live preview`} src={project.live} sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                className={`rounded-lg bg-white ${mode === "mobile" ? "h-[560px] w-[375px] max-w-full" : "h-[520px] w-full"}`} />
+            ) : (
+              <button onClick={() => { setRunning(true); track("run_live_preview", { project: project.title }); }} className="m-auto inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3.5 text-sm font-semibold shadow-lg shadow-violet-900/50 transition hover:-translate-y-0.5 hover:bg-violet-500">
+                <Zap size={16} /> Run live preview
               </button>
-            </div>
-          )}
-
-          {messages.length === 1 && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              {[
-                "What are her skills?",
-                "Show me projects",
-                "Tell me about her experience",
-              ].map((item) => (
-                <button
-                  key={item}
-                  disabled={loading}
-                  onClick={() => sendMessage(item)}
-                  className="rounded-full border border-violet-200 bg-white px-3 py-2 text-xs text-violet-700 transition hover:bg-violet-50 disabled:opacity-50"
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          )}
+            )}
+          </div>
+          <p className="border-t border-white/10 px-4 py-2.5 text-xs text-white/40">If the preview stays blank, the site blocks embedding. Use the arrow button to open it in a new tab.</p>
         </div>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            sendMessage();
-          }}
-          className="flex gap-2 border-t border-violet-100 bg-white p-3 sm:p-4"
-        >
-          <input
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Ask about Nihala..."
-            disabled={loading}
-            className="min-w-0 flex-1 rounded-xl border border-violet-100 px-4 py-3 text-sm outline-none transition focus:border-violet-400 disabled:bg-gray-50"
-          />
-
-          <button
-            type="submit"
-            disabled={loading || !question.trim()}
-            aria-label="Send question"
-            className="rounded-xl bg-violet-600 p-3 text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Send size={18} />
-          </button>
-        </form>
-
-        <p className="bg-white px-4 pb-3 text-center text-[10px] text-[#a398b1]">
-          Connected to the Portfolio API
-        </p>
-      </section>
-    </>
+        <motion.div key={project.title} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} className="flex flex-col rounded-2xl border border-white/10 bg-panel/60 p-6 sm:p-7">
+          <p className="text-sm text-violet-300">{project.type}</p>
+          <h3 className="mt-1 font-display text-2xl font-bold">{project.title}</h3>
+          <p className="mt-3 flex-1 text-sm leading-7 text-white/60">{project.description}</p>
+          <div className="mt-5 flex flex-wrap gap-1.5">
+            {project.tech.map((t) => <span key={t} className="rounded-md bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200">{t}</span>)}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5">
+            <a href={project.live} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500">Open live site <ExternalLink size={13} /></a>
+            {project.github && <a href={project.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold hover:bg-white/5"><FaGithub size={14} /> Source code</a>}
+          </div>
+        </motion.div>
+      </div>
+    </div>
   );
 }
 
-/* =========================================================
-   MAIN APP
-========================================================= */
+/* ========================= FEATURED + PRACTICE PROJECTS ========================= */
+
+function FeaturedCard({ p, onPick }) {
+  const [open, setOpen] = useState(false);
+  const Icon = p.icon;
+  const cs = content.caseStudies?.[p.title];
+  const rows = cs
+    ? [["A challenge I solved", cs.challenge], ["The result", cs.result]].filter(([, v]) => v && v.trim())
+    : [];
+  return (
+    <Spot className="group flex h-full flex-col">
+      <div className="relative flex h-36 items-center justify-center" style={{ background: `linear-gradient(135deg, hsl(${p.hue} 85% 60% / .32), hsl(${p.hue + 40} 85% 45% / .06))` }}>
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 transition duration-300 group-hover:scale-110 group-hover:-rotate-6"><Icon size={30} /></div>
+        <span className="absolute bottom-3 left-4 text-xs text-white/60">{p.type}</span>
+        {content.internshipProjects.includes(p.title) && <span className="absolute right-3 top-3 rounded-full bg-black/30 px-3 py-1 text-[11px] text-violet-100">Built during Luminar internship</span>}
+      </div>
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="font-display text-2xl font-bold">{p.title}</h3>
+        <p className="mt-2 text-sm leading-7 text-white/60">{p.description}</p>
+        {content.highlights?.[p.title] && (
+          <ul className="mt-4 space-y-1.5">
+            {content.highlights[p.title].map((h) => (
+              <li key={h} className="flex gap-2.5 text-sm text-white/70"><span className="text-violet-300">✓</span>{h}</li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-5">
+          {p.tech.map((t) => <span key={t} className="rounded-md bg-violet-500/15 px-2.5 py-1 text-[11px] font-medium text-violet-200">{t}</span>)}
+        </div>
+
+        {hasText(cs) && (
+          <>
+            <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-violet-300 hover:text-white">
+              {open ? "Hide case study" : "Read case study"} <ChevronRight size={15} className={`transition ${open ? "rotate-90" : ""}`} />
+            </button>
+            <AnimatePresence>
+              {open && (
+                <motion.dl initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  {rows.map(([k, v]) => (
+                    <div key={k} className="mt-4 border-l-2 border-violet-400/50 pl-4">
+                      <dt className="text-xs font-semibold text-violet-300">{k}</dt>
+                      <dd className="mt-1 text-sm leading-6 text-white/70">{v}</dd>
+                    </div>
+                  ))}
+                </motion.dl>
+              )}
+            </AnimatePresence>
+          </>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5">
+          {p.live && <button onClick={() => onPick(p)} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500">Live preview <ChevronRight size={14} /></button>}
+          {p.github && <a href={p.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold hover:bg-white/5"><FaGithub size={14} /> Source code</a>}
+        </div>
+      </div>
+    </Spot>
+  );
+}
+
+function PracticeProjects({ list, onPick }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-16">
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-panel/60 p-5 text-left transition hover:border-violet-400/40">
+        <span>
+          <span className="block font-display text-xl font-bold">Practice projects</span>
+          <span className="text-sm text-white/50">{list.length} smaller builds I made while learning</span>
+        </span>
+        <ChevronRight size={20} className={`text-violet-300 transition ${open ? "rotate-90" : ""}`} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="grid gap-3 overflow-hidden sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((p) => (
+              <li key={p.title} className="mt-3 rounded-xl border border-white/10 bg-white/[.03] p-4">
+                <p className="font-medium">{p.title}</p>
+                <p className="mt-0.5 text-xs text-white/45">{p.type} · {p.tech.slice(0, 3).join(", ")}</p>
+                <div className="mt-3 flex gap-3 text-xs">
+                  {p.live && <button onClick={() => onPick(p)} className="font-semibold text-violet-300 hover:text-white">Live preview</button>}
+                  {p.github && <a href={p.github} target="_blank" rel="noreferrer" className="font-semibold text-violet-300 hover:text-white">Source</a>}
+                </div>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ========================= APP ========================= */
 
 export default function App() {
-  const [activePanel, setActivePanel] = useState("overview");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const [projectSearch, setProjectSearch] = useState("");
-  const [projectFilter, setProjectFilter] = useState("All");
-
-  const [contact, setContact] = useState({
-    name: "",
-    email: "",
-    message: "",
-  });
-
+  const [twinOpen, setTwinOpen] = useState(false);
+  const [showTitle, setShowTitle] = useState((liveProjects.find((p) => p.title === "CareerPrep AI") || liveProjects[0]).title);
+  const [contact, setContact] = useState({ name: "", email: "", message: "" });
   const [contactLoading, setContactLoading] = useState(false);
-  const [contactStatus, setContactStatus] = useState({
-    type: "",
-    message: "",
-  });
+  const [contactStatus, setContactStatus] = useState({ type: "", message: "" });
 
-  const filters = ["All", "MERN", "React", "Python"];
+  const active = useActiveSection(navIds);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
+  const timelineRef = useRef(null);
+  const { scrollYProgress: lineProgress } = useScroll({ target: timelineRef, offset: ["start 75%", "end 60%"] });
 
-  const visibleProjects = useMemo(
-    () =>
-      projects.filter((project) => {
-        const matchesFilter =
-          projectFilter === "All" ||
-          (projectFilter === "MERN" &&
-            ["React", "Node.js", "Express", "MongoDB"].every((tech) =>
-              project.tech.includes(tech)
-            )) ||
-          (projectFilter === "React" &&
-            project.tech.includes("React")) ||
-          (projectFilter === "Python" &&
-            project.tech.includes("Python"));
+  const showProject = liveProjects.find((p) => p.title === showTitle);
 
-        const search =
-          `${project.title} ${project.type} ${project.description} ${project.tech.join(
-            " "
-          )}`.toLowerCase();
-
-        return (
-          matchesFilter &&
-          search.includes(projectSearch.trim().toLowerCase())
-        );
-      }),
-    [projectFilter, projectSearch]
-  );
+  function openTwin() {
+    setTwinOpen(true);
+    track("open_ai_twin");
+  }
 
   function goTo(id) {
-    if (id === "ai-twin") {
-      setAssistantOpen(true);
-      setMenuOpen(false);
-      return;
-    }
-
-    setActivePanel(id);
     setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+  function pickProject(p, scroll = true) {
+    track("view_project", { project: p.title });
+    setShowTitle(p.title);
+    if (scroll) document.getElementById("showcase")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   async function submitContact(event) {
     event.preventDefault();
-
     if (contactLoading) return;
-
     setContactLoading(true);
     setContactStatus({ type: "", message: "" });
-
     try {
       const data = await apiRequest("/api/portfolio/contact", {
         method: "POST",
-        body: JSON.stringify({
-          name: contact.name.trim(),
-          email: contact.email.trim(),
-          message: contact.message.trim(),
-        }),
+        body: JSON.stringify({ name: contact.name.trim(), email: contact.email.trim(), message: contact.message.trim() }),
       });
-
-      setContactStatus({
-        type: "success",
-        message:
-          data.message ||
-          "Your message was submitted successfully.",
-      });
-
-      setContact({
-        name: "",
-        email: "",
-        message: "",
-      });
+      setContactStatus({ type: "success", message: data.message || "Your message was submitted successfully." });
+      track("generate_lead", { method: "contact_form" });
+      setContact({ name: "", email: "", message: "" });
     } catch (err) {
-      setContactStatus({
-        type: "error",
-        message: `${err.message}. Your message was not confirmed as submitted.`,
-      });
+      setContactStatus({ type: "error", message: `${err.message}. Your message was not confirmed as submitted.` });
     } finally {
       setContactLoading(false);
     }
   }
 
-  const nav = [
-    { id: "overview", label: "Overview", icon: Layers3 },
-    { id: "project-lab", label: "Projects", icon: BriefcaseBusiness },
-    { id: "developer-stack", label: "Skills", icon: Terminal },
-    { id: "journey-map", label: "Education", icon: GraduationCap },
-    { id: "certifications", label: "Certifications", icon: Award },
-    { id: "contact", label: "Contact", icon: Mail },
+  const stats = [
+    { v: <Counter to={6} />, plus: true, l: "months of internship" },
+    { v: <Counter to={content.internshipProjects.length} />, l: "projects built in my internship" },
+    { v: <Counter to={liveProjects.length} />, l: "live demos to try" },
+    { v: "MCA", l: "graduate, 2025" },
   ];
-
-  const featureTiles = [
-    {
-      id: "project-lab",
-      code: "01",
-      title: "Project Lab",
-      desc: "Explore builds, tools, and live demos.",
-      icon: BriefcaseBusiness,
-      tag: "14 projects",
-      tone: "bg-violet-50 text-violet-700",
-    },
-    {
-      id: "developer-stack",
-      code: "02",
-      title: "Developer Stack",
-      desc: "Development technologies, SEO, and analytics.",
-      icon: Terminal,
-      tag: "Tech + Analytics",
-      tone: "bg-sky-50 text-sky-700",
-    },
-    {
-      id: "journey-map",
-      code: "03",
-      title: "Journey Map",
-      desc: "Education, training, and practical experience.",
-      icon: GraduationCap,
-      tag: "My journey",
-      tone: "bg-emerald-50 text-emerald-700",
-    },
-    {
-      id: "certifications",
-      code: "04",
-      title: "Certifications",
-      desc: "Courses, training, and research achievements.",
-      icon: Award,
-      tag: "5 achievements",
-      tone: "bg-amber-50 text-amber-700",
-    },
-    {
-      id: "ai-twin",
-      code: "05",
-      title: "Portfolio Twin",
-      desc: "Ask a question about my profile using the backend.",
-      icon: Sparkles,
-      tag: "AI assistant",
-      tone: "bg-fuchsia-50 text-fuchsia-700",
-    },
-  ];
+  const linkClass = "flex items-center justify-between rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/20";
 
   return (
-    <div className="min-h-screen bg-[#faf8ff] text-[#302342] selection:bg-violet-200">
-      <style>{`
-        html {
-          scroll-behavior: smooth;
-        }
+    <div className="relative min-h-screen overflow-x-clip bg-ink text-[#f3efff]">
+      <motion.div style={{ scaleX: progress }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-violet-500 via-fuchsia-400 to-violet-300" />
 
-        body {
-          margin: 0;
-        }
+      {/* ambient background */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[900px] overflow-hidden">
+        <div className="dots absolute inset-0" />
+        <div className="glow absolute -left-32 top-10 h-[420px] w-[420px] rounded-full bg-violet-600/25 blur-[110px]" />
+        <div className="glow absolute -right-20 top-52 h-[360px] w-[360px] rounded-full bg-fuchsia-500/15 blur-[110px]" style={{ animationDelay: "-8s" }} />
+      </div>
 
-        .dashboard-grid {
-          background-image:
-            linear-gradient(rgba(139,92,246,.055) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(139,92,246,.055) 1px, transparent 1px);
-          background-size: 28px 28px;
-        }
-
-        .soft-shadow {
-          box-shadow: 0 18px 55px rgba(92, 66, 138, .08);
-        }
-
-        .float-slow {
-          animation: float-slow 6s ease-in-out infinite;
-        }
-
-        @keyframes float-slow {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-7px); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          *,
-          *::before,
-          *::after {
-            animation-duration: .01ms !important;
-            scroll-behavior: auto !important;
-          }
-        }
-      `}</style>
-
-      <div className="mx-auto min-h-screen max-w-[1600px]">
-        {/* TOP NAVIGATION */}
-
-        <header className="sticky top-0 z-40 border-b border-violet-100 bg-[#faf8ff]/95 backdrop-blur-xl">
-          <div className="flex min-h-[72px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-            <button
-              onClick={() => goTo("overview")}
-              className="flex shrink-0 items-center gap-3 text-left"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-lg font-black text-white shadow-lg shadow-violet-200">
-                N.
-              </span>
-
-              <span>
-                <span className="block text-sm font-bold text-[#302342]">
-                  Nihala M. S.
-                </span>
-                <span className="hidden text-[10px] uppercase tracking-[.15em] text-[#9689a9] sm:block">
-                  MERN Stack Developer
-                </span>
-              </span>
+      {/* NAVBAR */}
+      <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+        <div className="w-full max-w-5xl rounded-2xl border border-white/10 bg-ink/70 shadow-lg shadow-black/30 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+            <button onClick={() => goTo("overview")} className="flex items-center gap-2.5" aria-label="Back to top">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 font-display text-base font-bold">N.</span>
+              <span className="hidden font-display text-sm font-bold sm:block">Nihala M. S.</span>
             </button>
-
-            <nav className="hidden items-center gap-1 xl:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {nav.map(({ id, label }) => (
-                <button
-                  key={id}
-                  onClick={() => goTo(id)}
-                  className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                    activePanel === id
-                      ? "bg-violet-600 text-white"
-                      : "text-[#756985] hover:bg-violet-50 hover:text-violet-700"
-                  }`}
-                >
-                  {label}
+                <button key={id} onClick={() => goTo(id)} className={`relative rounded-full px-3.5 py-2 text-sm transition ${active === id ? "text-white" : "text-white/55 hover:text-white"}`}>
+                  {active === id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-violet-600/70" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
+                  <span className="relative">{label}</span>
                 </button>
               ))}
             </nav>
-
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 sm:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Available now
-              </span>
-
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-50 sm:px-4"
-              >
-                <FileText size={15} />
-                Resume
+            <div className="flex items-center gap-2">
+              <a href="/resume.pdf" target="_blank" rel="noreferrer" onClick={() => track("resume_download", { location: "navbar" })} className="inline-flex items-center gap-2 rounded-full border border-violet-400/40 px-4 py-2 text-sm font-medium text-violet-200 transition hover:bg-violet-500/15">
+                <FileText size={15} /> Resume
               </a>
-
-              <button
-                onClick={() => setMenuOpen((value) => !value)}
-                className="rounded-xl border border-violet-100 bg-white p-2.5 xl:hidden"
-                aria-label="Toggle navigation"
-                aria-expanded={menuOpen}
-              >
+              <button onClick={() => setMenuOpen((v) => !v)} aria-label="Toggle navigation" aria-expanded={menuOpen} className="rounded-xl border border-white/10 p-2.5 lg:hidden">
                 {menuOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
             </div>
           </div>
-
-          {menuOpen && (
-            <div className="border-t border-violet-100 bg-white p-3 xl:hidden">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {nav.map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    onClick={() => goTo(id)}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-3 text-left text-xs font-semibold transition ${
-                      activePanel === id
-                        ? "bg-violet-600 text-white"
-                        : "text-[#756985] hover:bg-violet-50"
-                    }`}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </header>
-
-        <main className="px-5 sm:px-8 lg:px-10">
-          {/* OVERVIEW */}
-
-          <section
-            id="overview"
-            className="scroll-mt-24 pb-12 pt-8 sm:pt-10"
-          >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-bold uppercase tracking-[.2em] text-violet-600">
-                MERN Stack Developer
-              </p>
-
-              <p className="font-mono text-[11px] text-[#a398b1]">
-                PROFILE STATUS: ACTIVE
-              </p>
-            </div>
-
-            <div className="dashboard-grid relative overflow-hidden rounded-[2rem] border border-violet-100 bg-white p-6 soft-shadow sm:p-9 lg:p-12">
-              <div className="absolute -right-24 -top-28 h-72 w-72 rounded-full bg-violet-100/80 blur-3xl" />
-              <div className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full bg-fuchsia-100/60 blur-3xl" />
-
-              <div className="relative max-w-4xl">
-                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/90 px-3 py-2 text-xs font-semibold text-violet-700">
-                  <Sparkles size={14} />
-                  Hello, welcome to my space
-                </div>
-
-                <h1 className="max-w-4xl text-4xl font-black leading-[1.08] tracking-[-.05em] text-[#2d2342] sm:text-5xl lg:text-6xl xl:text-7xl">
-                  I turn ideas into{" "}
-                  <span className="bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-transparent">
-                    useful web experiences.
-                  </span>
-                </h1>
-
-                <p className="mt-6 max-w-2xl text-sm leading-7 text-[#786d89] sm:text-base sm:leading-8">
-                  I'm{" "}
-                  <strong className="text-[#4c3d62]">Nihala M. S.</strong> — an
-                  MCA graduate and aspiring MERN Stack Developer with six
-                  months of internship experience. I enjoy building responsive
-                  web applications and turning ideas into practical digital
-                  experiences. I also work with website SEO, Google Analytics,
-                  and search performance tools.
-                </p>
-
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <button
-                    onClick={() => goTo("project-lab")}
-                    className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700"
-                  >
-                    Explore Project Lab <ArrowUpRight size={17} />
-                  </button>
-
-                  <button
-                    onClick={() => setAssistantOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-5 py-3.5 text-sm font-bold text-violet-700 transition hover:bg-violet-50"
-                  >
-                    <Bot size={17} />
-                    Ask my Portfolio Twin
-                  </button>
-                </div>
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <a
-                    href="https://github.com/Nihala-ms"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="GitHub"
-                    className="rounded-xl border border-violet-100 bg-white p-3 text-[#746487] hover:border-violet-300 hover:text-violet-700"
-                  >
-                    <FaGithub size={18} />
-                  </a>
-
-                  <a
-                    href="https://linkedin.com/in/nihala-ms"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="LinkedIn"
-                    className="rounded-xl border border-violet-100 bg-white p-3 text-[#746487] hover:border-violet-300 hover:text-violet-700"
-                  >
-                    <FaLinkedinIn size={18} />
-                  </a>
-
-                  <button
-                    onClick={() => goTo("contact")}
-                    aria-label="Contact"
-                    className="rounded-xl border border-violet-100 bg-white p-3 text-[#746487] hover:border-violet-300 hover:text-violet-700"
-                  >
-                    <Mail size={18} />
-                  </button>
-
-                  <span className="text-xs text-[#9a8eaa]">
-                    Curious by nature. Growing with every build.
-                  </span>
-                </div>
-
-                {/* TECHNOLOGY TAGS */}
-
-                <div className="mt-10 border-t border-violet-100 pt-6">
-                  <p className="mb-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#a398b1]">
-                    Working with
-                  </p>
-
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      "React",
-                      "JavaScript",
-                      "Node.js",
-                      "Express",
-                      "MongoDB",
-                      "Tailwind CSS",
-                      "Google Analytics 4",
-                      "Google Search Console",
-                      "SEO",
-                    ].map((technology) => (
-                      <span
-                        key={technology}
-                        className="rounded-full border border-violet-100 bg-white/90 px-3 py-2 text-xs font-semibold text-[#6f627f]"
-                      >
-                        {technology}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="pointer-events-none absolute bottom-8 right-8 hidden text-right lg:block">
-                <p className="font-mono text-xs text-violet-300">
-                  &lt;developer /&gt;
-                </p>
-                <p className="mt-2 font-mono text-[10px] text-[#b4a9c1]">
-                  BUILD · LEARN · IMPROVE
-                </p>
-              </div>
-            </div>
-
-            {/* PROFILE STATS */}
-
-            <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {[
-                {
-                  label: "Internship experience",
-                  value: "6 months",
-                  icon: BriefcaseBusiness,
-                  sub: "Practical exposure",
-                },
-                {
-                  label: "Featured projects",
-                  value: "14",
-                  icon: Layers3,
-                  sub: "Apps & experiments",
-                },
-                {
-                  label: "Core stack",
-                  value: "MERN",
-                  icon: Terminal,
-                  sub: "Frontend + backend",
-                },
-                {
-                  label: "Education",
-                  value: "MCA",
-                  icon: GraduationCap,
-                  sub: "Graduate · 2025",
-                },
-              ].map(({ label, value, icon: Icon, sub }) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#8b7f9b]">{label}</span>
-                    <Icon size={16} className="text-violet-500" />
-                  </div>
-
-                  <p className="mt-3 text-2xl font-black tracking-tight text-[#302342]">
-                    {value}
-                  </p>
-
-                  <p className="mt-1 text-[11px] text-[#a398b1]">{sub}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* FEATURE DESTINATIONS */}
-
-            <div className="mt-10">
-              <div className="mb-4 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[.2em] text-violet-600">
-                    Choose your path
-                  </p>
-
-                  <h2 className="mt-2 text-xl font-bold text-[#302342] sm:text-2xl">
-                    Explore the portfolio.
-                  </h2>
-                </div>
-
-                <span className="hidden font-mono text-xs text-[#b1a6c0] sm:block">
-                  QUICK ACCESS / 05
-                </span>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                {featureTiles.map(
-                  ({ id, code, title, desc, icon: Icon, tag, tone }) => (
-                    <button
-                      key={id}
-                      onClick={() => goTo(id)}
-                      className="group rounded-2xl border border-violet-100 bg-white p-5 text-left transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-100"
-                    >
-                      <div className="flex items-start justify-between">
-                        <span className={`rounded-xl p-3 ${tone}`}>
-                          <Icon size={19} />
-                        </span>
-
-                        <span className="font-mono text-xs text-[#c1b6ce]">
-                          /{code}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-5 font-bold text-[#302342]">
-                        {title}
-                      </h3>
-
-                      <p className="mt-2 min-h-[44px] text-xs leading-5 text-[#887c98]">
-                        {desc}
-                      </p>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-violet-50 pt-3">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-600">
-                          {tag}
-                        </span>
-
-                        <ArrowUpRight
-                          size={16}
-                          className="text-[#a99bb9] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-violet-600"
-                        />
-                      </div>
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* PROJECT LAB */}
-
-          <section
-            id="project-lab"
-            className="scroll-mt-24 border-t border-violet-100 py-16 sm:py-20"
-          >
-            <SectionHeader
-              kicker="01 / Project Lab"
-              title="Builds, not just buzzwords."
-              text="Explore a selection of applications and practice projects. Search by name or technology, then open the live demo or repository."
-              number="LAB_001"
-            />
-
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <label className="flex max-w-lg flex-1 items-center gap-3 rounded-xl border border-violet-100 bg-white px-4">
-                <Search size={17} className="text-violet-500" />
-
-                <input
-                  value={projectSearch}
-                  onChange={(event) => setProjectSearch(event.target.value)}
-                  placeholder="Search projects, tools, technologies..."
-                  className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#b0a5bd]"
-                />
-
-                {projectSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setProjectSearch("")}
-                    aria-label="Clear search"
-                    className="text-violet-600"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </label>
-
-              <p className="text-xs text-[#9386a5]">
-                {visibleProjects.length} result
-                {visibleProjects.length === 1 ? "" : "s"}
-              </p>
-            </div>
-
-            <div className="mb-7 flex flex-wrap gap-2">
-              {filters.map((filter) => (
-                <button
-                  key={filter}
-                  onClick={() => setProjectFilter(filter)}
-                  className={`rounded-xl px-4 py-2.5 text-xs font-bold transition ${
-                    projectFilter === filter
-                      ? "bg-violet-600 text-white"
-                      : "border border-violet-100 bg-white text-[#786d89] hover:border-violet-300 hover:bg-violet-50"
-                  }`}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-
-            {visibleProjects.length > 0 ? (
-              <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-                {visibleProjects.map((project) => (
-                  <article
-                    key={project.title}
-                    className="group overflow-hidden rounded-3xl border border-violet-100 bg-white transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-100"
-                  >
-                    <div
-                      className={`relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br ${project.accent}`}
-                    >
-                      <div className="absolute inset-0 opacity-50 [background-image:linear-gradient(#c4b5fd_1px,transparent_1px),linear-gradient(90deg,#c4b5fd_1px,transparent_1px)] [background-size:26px_26px]" />
-
-                      <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white bg-white/80 text-violet-700 shadow-lg transition group-hover:scale-110">
-                        <ProjectIcon type={project.icon} />
-                      </div>
-
-                      <span className="absolute left-4 top-4 rounded-full border border-white/80 bg-white/80 px-3 py-1 text-[10px] font-bold text-violet-700">
-                        PROJECT {project.number}
-                      </span>
-
-                      <span className="absolute bottom-4 right-4 text-[10px] font-semibold text-[#7e7190]">
-                        {project.type}
-                      </span>
-                    </div>
-
-                    <div className="p-5 sm:p-6">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-lg font-bold text-[#302342]">
-                          {project.title}
-                        </h3>
-
-                        <ArrowUpRight
-                          size={17}
-                          className="shrink-0 text-[#b0a5bd] transition group-hover:text-violet-600"
-                        />
-                      </div>
-
-                      <p className="mt-3 min-h-[66px] text-sm leading-6 text-[#817590]">
-                        {project.description}
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {project.tech.map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-lg bg-violet-50 px-2.5 py-1.5 text-[10px] font-semibold text-violet-700"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="mt-5 flex flex-wrap gap-2 border-t border-violet-50 pt-4">
-                        {project.live && (
-                          <a
-                            href={project.live}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700"
-                          >
-                            Live preview <ExternalLink size={13} />
-                          </a>
-                        )}
-
-                        {project.github && (
-                          <a
-                            href={project.github}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-2 rounded-xl border border-violet-100 px-4 py-2.5 text-xs font-bold text-violet-700 hover:bg-violet-50"
-                          >
-                            <FaGithub size={14} />
-                            Source
-                          </a>
-                        )}
-
-                        {!project.live && !project.github && (
-                          <span className="text-xs leading-6 text-[#9386a5]">
-                            Project links will be added soon.
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-3xl border border-dashed border-violet-200 bg-white p-12 text-center">
-                <Search size={26} className="mx-auto text-violet-500" />
-                <h3 className="mt-4 font-bold">No matching project</h3>
-
-                <p className="mt-2 text-sm text-[#9386a5]">
-                  Try another search term or clear the filters.
-                </p>
-
-                <button
-                  onClick={() => {
-                    setProjectSearch("");
-                    setProjectFilter("All");
-                  }}
-                  className="mt-4 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white"
-                >
-                  Reset project lab
-                </button>
-              </div>
-            )}
-          </section>
-
-          {/* DEVELOPER STACK */}
-
-          <section
-            id="developer-stack"
-            className="scroll-mt-24 border-t border-violet-100 py-16 sm:py-20"
-          >
-            <SectionHeader
-              kicker="02 / Developer Stack"
-              title="My tools for making things work."
-              text="A snapshot of the technologies and workflows I use across frontend, full-stack development, SEO, and analytics projects."
-              number="STACK_002"
-            />
-
-            <div className="grid gap-5 lg:grid-cols-[.8fr_1.2fr]">
-              <div className="rounded-3xl border border-violet-100 bg-white p-6 sm:p-8">
-                <p className="text-xs font-bold uppercase tracking-[.18em] text-violet-600">
-                  Everyday toolkit
-                </p>
-
-                <h3 className="mt-3 text-2xl font-black tracking-tight">
-                  Small steps. Solid foundations.
-                </h3>
-
-                <p className="mt-3 text-sm leading-7 text-[#817590]">
-                  I enjoy building interfaces, connecting APIs, organizing
-                  data, and learning how the pieces of a web application work
-                  together. I also explore how SEO and analytics help websites
-                  reach and understand their visitors.
-                </p>
-
-                <div className="mt-7 grid grid-cols-3 gap-3">
-                  {techStack.map(({ name, Icon, color }) => (
-                    <div
-                      key={name}
-                      className="rounded-2xl border border-violet-50 bg-[#fcfaff] p-3 text-center transition hover:-translate-y-1 hover:border-violet-200"
-                    >
-                      <Icon size={25} className={`mx-auto ${color}`} />
-                      <p className="mt-2 text-[10px] font-semibold text-[#6f627f]">
-                        {name}
-                      </p>
-                    </div>
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-white/10 lg:hidden">
+                <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+                  {nav.map(({ id, label }) => (
+                    <button key={id} onClick={() => goTo(id)} className={`rounded-xl px-3 py-3 text-left text-sm ${active === id ? "bg-violet-600 text-white" : "text-white/70 hover:bg-white/5"}`}>{label}</button>
                   ))}
                 </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </header>
 
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-violet-50 bg-[#fcfaff] p-4">
-                    <ChartNoAxesCombined
-                      size={23}
-                      className="text-violet-600"
-                    />
-                    <p className="mt-2 text-xs font-bold text-[#514362]">
-                      Google Analytics 4
-                    </p>
-                  </div>
+      <main className="relative">
+        {/* HERO */}
+        <section id="overview" className="mx-auto grid min-h-[100svh] max-w-7xl items-center gap-12 px-5 pb-16 pt-32 sm:px-8 lg:grid-cols-[1.15fr_.85fr]">
+          <div>
+            <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+              className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              Open to entry-level web developer roles
+            </motion.p>
+            <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.7 }}
+              className="font-display text-5xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-7xl xl:text-8xl">Hi, I'm Nihala.</motion.h1>
+            <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.7 }}
+              className="mt-3 min-h-[1.2em] font-display text-2xl font-medium text-white/80 sm:text-4xl">I'm <Typer words={roles} /></motion.p>
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="mt-7 max-w-xl leading-8 text-white/60">
+              I build full-stack web apps with React, Node.js, Express and MongoDB, and I know how to make them easy to find with SEO and analytics. Trained at Luminar Technolab, with five projects built during my internship.
+            </motion.p>
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="mt-9 flex flex-wrap items-center gap-3">
+              <button onClick={() => goTo("projects")} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3.5 text-sm font-semibold shadow-lg shadow-violet-900/50 transition hover:-translate-y-0.5 hover:bg-violet-500">
+                See my work live <ArrowUpRight size={17} />
+              </button>
+              <button onClick={openTwin} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-6 py-3.5 text-sm font-semibold transition hover:bg-white/5">
+                <Bot size={17} /> Ask my AI twin
+              </button>
+              <a href="https://github.com/Nihala-ms" target="_blank" rel="noreferrer" aria-label="GitHub" className="rounded-xl border border-white/15 p-3.5 text-white/70 transition hover:text-white"><FaGithub size={18} /></a>
+              <a href="https://linkedin.com/in/nihala-ms" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="rounded-xl border border-white/15 p-3.5 text-white/70 transition hover:text-white"><FaLinkedinIn size={18} /></a>
+            </motion.div>
+          </div>
+          <div className="flex justify-center lg:justify-end"><CodeCard /></div>
 
-                  <div className="rounded-2xl border border-violet-50 bg-[#fcfaff] p-4">
-                    <Globe size={23} className="text-violet-600" />
-                    <p className="mt-2 text-xs font-bold text-[#514362]">
-                      Search Console
-                    </p>
-                  </div>
-                </div>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:col-span-2 lg:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.l} className="bg-ink/90 p-5 sm:p-6">
+                <p className="font-display text-4xl font-bold">{s.v}{s.plus ? "+" : ""}</p>
+                <p className="mt-1 text-sm text-white/50">{s.l}</p>
               </div>
+            ))}
+          </div>
+        </section>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {skillGroups.map((group, index) => (
-                  <article
-                    key={group.title}
-                    className={`rounded-3xl border border-violet-100 p-6 ${
-                      index === 0 ? "bg-violet-50/70" : "bg-white"
-                    } ${index === 2 || index === 3 ? "sm:col-span-2" : ""}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-bold text-[#302342]">
-                          {group.title}
-                        </h3>
-                        <p className="mt-2 text-xs leading-5 text-[#8b7f9b]">
-                          {group.description}
-                        </p>
-                      </div>
+        {/* TECH MARQUEE */}
+        <Marquee className="border-y border-white/10 bg-white/[.02] py-5">
+          {[...techStack, ...techStack].map(({ name, Icon }, i) => (
+            <span key={i} className="mx-8 inline-flex items-center gap-3 font-display text-lg text-white/45">
+              <Icon size={22} className="text-violet-300" /> {name}
+            </span>
+          ))}
+        </Marquee>
 
-                      <span className="rounded-xl bg-violet-50 p-2 text-violet-600">
-                        {index === 3 ? (
-                          <ChartNoAxesCombined size={17} />
-                        ) : (
-                          <Code2 size={17} />
-                        )}
-                      </span>
-                    </div>
+        {/* ABOUT */}
+        <Section id="about" title="A bit about me">
+          <div className="grid items-start gap-10 lg:grid-cols-[.6fr_1.4fr]">
+            <Reveal>
+              <dl className="rounded-2xl border border-white/10 bg-panel/60 p-6">
+                {content.facts.map(([k, v]) => (
+                  <div key={k} className="border-b border-white/10 py-3 first:pt-0 last:border-0 last:pb-0">
+                    <dt className="text-xs font-medium text-violet-300">{k}</dt>
+                    <dd className="mt-1 text-sm leading-6 text-white/80">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="max-w-2xl text-lg leading-8 text-white/75">{content.about}</p>
+              {content.internship.points.length > 0 && (
+                <div className="mt-8 rounded-2xl border border-white/10 bg-panel/60 p-6">
+                  <p className="font-display text-lg font-bold">Internship experience</p>
+                  <p className="mt-1 text-sm text-violet-300">
+                    {content.internship.role}{content.internship.company && ` at ${content.internship.company}`}{content.internship.period && ` · ${content.internship.period}`}
+                  </p>
+                  <ul className="mt-4 space-y-2.5">
+                    {content.internship.points.map((pt) => (
+                      <li key={pt} className="flex gap-3 text-sm leading-6 text-white/65"><span className="text-violet-300">✓</span>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </Reveal>
+          </div>
+        </Section>
 
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      {group.skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-lg border border-violet-100 bg-white px-3 py-2 text-xs font-medium text-[#675978]"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </article>
+        {/* PROJECTS */}
+        <Section id="projects" title="Pick a project and see it live" text="Choose any project below. It runs right here in the page, so you can click around the real app.">
+          {showProject && <Showcase project={showProject} onPick={pickProject} />}
+
+          <Reveal className="mb-8 mt-20">
+            <h3 className="font-display text-2xl font-bold sm:text-3xl">Featured projects</h3>
+            <p className="mt-2 text-white/55">The work I'm proudest of.</p>
+          </Reveal>
+          <div className="grid gap-5 md:grid-cols-2">
+            {featured.map((p, i) => (
+              <Reveal key={p.title} delay={i * 0.06} className={`h-full ${i === 0 ? "md:col-span-2" : ""}`}><FeaturedCard p={p} onPick={pickProject} /></Reveal>
+            ))}
+          </div>
+
+          {content.results.length > 0 && (
+            <Reveal className="mt-20">
+              <h3 className="font-display text-2xl font-bold sm:text-3xl">Results I can measure</h3>
+              <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+                {content.results.map((r) => (
+                  <div key={r.label} className="bg-ink/90 p-6">
+                    <p className="font-display text-4xl font-bold">{r.value}</p>
+                    <p className="mt-1 text-sm font-medium text-violet-200">{r.label}</p>
+                    {r.note && <p className="mt-1 text-xs text-white/45">{r.note}</p>}
+                  </div>
                 ))}
               </div>
-            </div>
-          </section>
+            </Reveal>
+          )}
 
-          {/* JOURNEY MAP */}
+          {practice.length > 0 && <PracticeProjects list={practice} onPick={pickProject} />}
+        </Section>
 
-          <section
-            id="journey-map"
-            className="scroll-mt-24 border-t border-violet-100 py-16 sm:py-20"
-          >
-            <SectionHeader
-              kicker="03 / Journey Map"
-              title="The path that brought me here."
-              text="Education, training, and hands-on learning that continue to shape my development journey."
-              number="PATH_003"
-            />
+        {/* SKILLS */}
+        <Section id="skills" title="What I work with" text="The technologies and workflows I use across frontend, full-stack development, SEO, and analytics.">
+          <div className="grid gap-5 md:grid-cols-2">
+            {skillGroups.map((g, i) => (
+              <Reveal key={g.title} delay={i * 0.08}>
+                <div className="h-full rounded-2xl border border-white/10 bg-panel/60 p-6 transition hover:border-violet-400/40">
+                  <h3 className="font-display text-xl font-bold">{g.title}</h3>
+                  <p className="mt-1 text-sm text-white/50">{g.description}</p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {g.skills.map((s) => <span key={s} className="rounded-lg border border-white/10 bg-white/[.04] px-3 py-2 text-sm text-white/75 transition hover:border-violet-400/50 hover:text-white">{s}</span>)}
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
 
-            <div className="relative ml-2 space-y-4 border-l-2 border-violet-100 pl-6 sm:ml-4 sm:pl-8">
+        {/* JOURNEY */}
+        <Section id="journey" title="How I got here" text="Education, training, and hands-on learning, newest first.">
+          <div ref={timelineRef} className="relative ml-3 sm:ml-6">
+            <div className="absolute bottom-0 left-0 top-0 w-px bg-white/10" />
+            <motion.div style={{ scaleY: lineProgress }} className="absolute bottom-0 left-0 top-0 w-px origin-top bg-gradient-to-b from-violet-400 to-fuchsia-400" />
+            <div className="space-y-6">
               {journey.map((item) => (
-                <article
-                  key={item.title}
-                  className="relative rounded-2xl border border-violet-100 bg-white p-5 transition hover:border-violet-200 hover:shadow-lg hover:shadow-violet-100 sm:p-6"
-                >
-                  <span className="absolute -left-[35px] top-7 h-4 w-4 rounded-full border-4 border-[#faf8ff] bg-violet-500 sm:-left-[43px]" />
-
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <motion.article key={item.title} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.5 }}
+                  className="relative ml-7 rounded-2xl border border-white/10 bg-panel/60 p-6 transition hover:border-violet-400/40 sm:ml-10">
+                  <span className="absolute -left-[37px] top-8 h-3 w-3 rounded-full bg-violet-400 ring-4 ring-ink sm:-left-[53px]" />
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">
-                        {item.tag}
-                      </span>
-
-                      <h3 className="mt-4 text-lg font-bold text-[#302342]">
-                        {item.title}
-                      </h3>
-
-                      <p className="mt-1 text-sm font-medium text-violet-700">
-                        {item.place}
-                      </p>
+                      <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-medium text-violet-200">{item.tag}</span>
+                      <h3 className="mt-3 font-display text-xl font-bold">{item.title}</h3>
+                      <p className="mt-1 text-sm text-violet-300">{item.place}</p>
                     </div>
-
-                    <span className="font-mono text-sm font-bold text-[#a398b1]">
-                      {item.year}
-                    </span>
+                    <span className="font-display text-2xl font-bold text-white/25">{item.year}</span>
                   </div>
-
-                  <p className="mt-3 max-w-3xl text-sm leading-7 text-[#817590]">
-                    {item.description}
-                  </p>
-                </article>
+                  <p className="mt-3 max-w-3xl text-sm leading-7 text-white/60">{item.description}</p>
+                </motion.article>
               ))}
             </div>
-          </section>
+          </div>
+        </Section>
 
-          {/* CERTIFICATIONS */}
-
-          <section
-            id="certifications"
-            className="scroll-mt-24 border-t border-violet-100 py-16 sm:py-20"
-          >
-            <SectionHeader
-              kicker="04 / Certifications & Achievements"
-              title="Learning beyond the classroom."
-              text="Courses, professional training, and research work that have contributed to my learning journey."
-              number="CERT_004"
-            />
-
-            <div className="grid gap-4 md:grid-cols-2">
-              {certifications.map((item) => (
-                <article
-                  key={item.number}
-                  className="group rounded-3xl border border-violet-100 bg-white p-5 transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-100 sm:p-6"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-700 transition group-hover:bg-violet-600 group-hover:text-white">
-                      <CertificationIcon type={item.icon} />
-                    </div>
-
-                    <span className="font-mono text-xs text-[#c1b6ce]">
-                      {item.number}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 text-lg font-bold leading-7 text-[#302342]">
-                    {item.title}
-                  </h3>
-
-                  <p className="mt-2 text-sm font-semibold text-violet-700">
-                    {item.organization}
-                  </p>
-
-                  {item.year && (
-                    <p className="mt-1 text-xs font-medium text-[#a398b1]">
-                      {item.year}
-                    </p>
-                  )}
-
-                  <p className="mt-3 text-sm leading-6 text-[#817590]">
-                    {item.description}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          {/* CONTACT */}
-
-          <section
-            id="contact"
-            className="scroll-mt-24 border-t border-violet-100 py-16 sm:py-20"
-          >
-            <SectionHeader
-              kicker="05 / Contact"
-              title="Let's build the next thing."
-              text="Open to entry-level web development roles, collaborative projects, and opportunities to keep learning."
-              number="CONNECT_005"
-            />
-
-            <div className="grid gap-5 lg:grid-cols-[.8fr_1.2fr]">
-              <div className="rounded-3xl bg-gradient-to-br from-violet-600 to-fuchsia-600 p-7 text-white sm:p-8">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                  <Mail size={22} />
+        {/* CERTIFICATIONS */}
+        <Section id="certifications" title="Learning beyond the classroom" text="Courses, training, and research work that shaped my development journey.">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {certifications.map(({ title, organization, year, description, icon: Icon }, i) => (
+              <Reveal key={title} delay={i * 0.06}>
+                <div className="group h-full rounded-2xl border border-white/10 bg-panel/60 p-6 transition hover:-translate-y-1 hover:border-violet-400/40">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300 transition group-hover:bg-violet-600 group-hover:text-white"><Icon size={22} /></div>
+                  <h3 className="mt-5 font-display text-lg font-bold leading-snug">{title}</h3>
+                  <p className="mt-2 text-sm font-medium text-violet-300">{organization}{year && <span className="text-white/40"> · {year}</span>}</p>
+                  <p className="mt-3 text-sm leading-6 text-white/55">{description}</p>
+                  {content.certificateLinks?.[title] && <a href={content.certificateLinks[title]} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-violet-300 hover:text-white">View certificate <ExternalLink size={13} /></a>}
                 </div>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
 
-                <h3 className="mt-6 text-2xl font-black">
-                  Have an opportunity?
-                </h3>
-
-                <p className="mt-3 text-sm leading-7 text-white/80">
-                  I'd love to hear about your team, role, or project. Let's
-                  connect and see how I can contribute.
-                </p>
-
-                <div className="mt-7 space-y-3">
-                  <a
-                    href="https://github.com/Nihala-ms"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/15"
-                  >
-                    <span className="flex items-center gap-3">
-                      <FaGithub size={18} />
-                      GitHub profile
-                    </span>
-                    <ArrowUpRight size={16} />
-                  </a>
-
-                  <a
-                    href="https://linkedin.com/in/nihala-ms"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white/15"
-                  >
-                    <span className="flex items-center gap-3">
-                      <FaLinkedinIn size={18} />
-                      LinkedIn
-                    </span>
-                    <ArrowUpRight size={16} />
-                  </a>
-
-                  <a
-                    href="/resume.pdf"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-bold text-violet-700 hover:bg-violet-50"
-                  >
-                    <span className="flex items-center gap-3">
-                      <Download size={17} />
-                      Download resume
-                    </span>
-                    <ArrowUpRight size={16} />
-                  </a>
-                </div>
-              </div>
-
-              <form
-                onSubmit={submitContact}
-                className="rounded-3xl border border-violet-100 bg-white p-6 sm:p-8"
-              >
-                <h3 className="text-xl font-bold">Contact me</h3>
-
-                <p className="mt-2 text-sm text-[#8b7f9b]">
-                  Your message will be submitted to the portfolio backend.
-                </p>
-
-                <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <label className="text-xs font-semibold text-[#6c5d7d]">
-                    Your name
-                    <input
-                      required
-                      minLength={2}
-                      maxLength={100}
-                      value={contact.name}
-                      onChange={(event) =>
-                        setContact({
-                          ...contact,
-                          name: event.target.value,
-                        })
-                      }
-                      placeholder="Enter your name"
-                      className="mt-2 w-full rounded-xl border border-violet-100 px-4 py-3 text-sm font-normal outline-none focus:border-violet-400"
-                    />
-                  </label>
-
-                  <label className="text-xs font-semibold text-[#6c5d7d]">
-                    Email address
-                    <input
-                      required
-                      type="email"
-                      maxLength={254}
-                      value={contact.email}
-                      onChange={(event) =>
-                        setContact({
-                          ...contact,
-                          email: event.target.value,
-                        })
-                      }
-                      placeholder="you@example.com"
-                      className="mt-2 w-full rounded-xl border border-violet-100 px-4 py-3 text-sm font-normal outline-none focus:border-violet-400"
-                    />
-                  </label>
-                </div>
-
-                <label className="mt-4 block text-xs font-semibold text-[#6c5d7d]">
-                  Message
-                  <textarea
-                    required
-                    minLength={5}
-                    maxLength={5000}
-                    rows={5}
-                    value={contact.message}
-                    onChange={(event) =>
-                      setContact({
-                        ...contact,
-                        message: event.target.value,
-                      })
-                    }
-                    placeholder="Tell me about the opportunity..."
-                    className="mt-2 w-full resize-y rounded-xl border border-violet-100 px-4 py-3 text-sm font-normal outline-none focus:border-violet-400"
-                  />
-                </label>
-
-                {contactStatus.message && (
-                  <div
-                    role="status"
-                    className={`mt-4 rounded-xl border p-3 text-sm leading-6 ${
-                      contactStatus.type === "success"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-rose-200 bg-rose-50 text-rose-700"
-                    }`}
-                  >
-                    {contactStatus.message}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={contactLoading}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {contactLoading ? "Submitting..." : "Send message"}
-                  <Send size={15} />
-                </button>
-
-                <p className="mt-3 text-[10px] leading-5 text-[#a398b1]">
-                  The success message appears only after the backend returns
-                  a successful response.
-                </p>
-              </form>
-            </div>
-          </section>
-
-          {/* FOOTER */}
-
-          <footer className="flex flex-col items-center justify-between gap-4 border-t border-violet-100 py-7 text-center sm:flex-row sm:text-left">
-            <div>
-              <p className="font-bold">
-                Nihala M. S.
-                <span className="text-violet-600">.</span>
-              </p>
-
-              <p className="mt-1 text-[10px] text-[#a398b1]">
-                Personal developer workspace · Built with React
-              </p>
-            </div>
-
-            <p className="text-xs text-[#a398b1]">
-              Designed to show the work behind the developer.
-            </p>
-
-            <button
-              onClick={() => goTo("overview")}
-              className="inline-flex items-center gap-2 rounded-xl border border-violet-100 bg-white px-4 py-2.5 text-xs font-semibold text-violet-700 hover:bg-violet-50"
-            >
-              Back to overview
-              <ArrowDownRight size={14} className="-rotate-45" />
-            </button>
-          </footer>
-        </main>
-      </div>
-
-      {/* FLOATING PORTFOLIO TWIN BUTTON */}
-
-      {!assistantOpen && (
-        <button
-          type="button"
-          onClick={() => setAssistantOpen(true)}
-          aria-label="Open Portfolio Twin chat"
-          aria-expanded={assistantOpen}
-          className="fixed bottom-5 right-5 z-[70] flex items-center gap-3 rounded-full bg-violet-600 p-3.5 text-white shadow-xl shadow-violet-300 transition hover:-translate-y-1 hover:bg-violet-700 sm:bottom-7 sm:right-7 sm:px-5 sm:py-4"
-        >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-            <Bot size={22} />
-            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-violet-600 bg-emerald-400" />
-          </span>
-
-          <span className="hidden text-left sm:block">
-            <span className="block text-sm font-bold">Portfolio Twin</span>
-            <span className="block text-[10px] text-violet-100">
-              Ask me anything
+        {/* SECOND MARQUEE */}
+        <Marquee reverse className="py-8">
+          {[...marqueeWords, ...marqueeWords].map((w, i) => (
+            <span key={i} className="mx-6 inline-flex items-center gap-12 font-display text-5xl font-bold outline-text sm:text-7xl">
+              {w} <span className="text-violet-400/60" style={{ WebkitTextStroke: 0 }}>✦</span>
             </span>
-          </span>
-        </button>
-      )}
+          ))}
+        </Marquee>
 
-      {assistantOpen && (
-        <PortfolioAssistant onClose={() => setAssistantOpen(false)} />
+        {/* CONTACT */}
+        <Section id="contact" title="Let's work together" text="Open to entry-level web development roles, collaborative projects, and chances to keep learning.">
+          <div className="grid gap-5 lg:grid-cols-[.8fr_1.2fr]">
+            <div className="rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 p-7 sm:p-8">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15"><Mail size={22} /></div>
+              <h3 className="mt-6 font-display text-2xl font-bold">Have an opportunity?</h3>
+              <p className="mt-3 text-sm leading-7 text-white/85">Tell me about your team, role, or project. I'd love to hear how I can contribute.</p>
+              <div className="mt-7 space-y-3">
+                {content.email && <a href={`mailto:${content.email}`} className={linkClass}><span className="flex items-center gap-3"><Mail size={18} /> Email me</span><ArrowUpRight size={16} /></a>}
+                <a href="https://github.com/Nihala-ms" target="_blank" rel="noreferrer" className={linkClass}><span className="flex items-center gap-3"><FaGithub size={18} /> GitHub</span><ArrowUpRight size={16} /></a>
+                <a href="https://linkedin.com/in/nihala-ms" target="_blank" rel="noreferrer" className={linkClass}><span className="flex items-center gap-3"><FaLinkedinIn size={18} /> LinkedIn</span><ArrowUpRight size={16} /></a>
+                <a href="/resume.pdf" target="_blank" rel="noreferrer" onClick={() => track("resume_download", { location: "contact" })} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-50"><span className="flex items-center gap-3"><Download size={17} /> Download resume</span><ArrowUpRight size={16} /></a>
+              </div>
+            </div>
+
+            <form onSubmit={submitContact} className="rounded-2xl border border-white/10 bg-panel/60 p-6 sm:p-8">
+              <h3 className="font-display text-xl font-bold">Send me a message</h3>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium text-white/70">Your name
+                  <input required minLength={2} maxLength={100} value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} placeholder="Enter your name" className={inputClass} />
+                </label>
+                <label className="text-sm font-medium text-white/70">Email address
+                  <input required type="email" maxLength={254} value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} placeholder="you@example.com" className={inputClass} />
+                </label>
+              </div>
+              <label className="mt-4 block text-sm font-medium text-white/70">Message
+                <textarea required minLength={5} maxLength={5000} rows={5} value={contact.message} onChange={(e) => setContact({ ...contact, message: e.target.value })} placeholder="Tell me about the opportunity..." className={`${inputClass} resize-y`} />
+              </label>
+              {contactStatus.message && (
+                <div role="status" className={`mt-4 rounded-xl border p-3 text-sm leading-6 ${contactStatus.type === "success" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200" : "border-rose-400/30 bg-rose-500/10 text-rose-200"}`}>{contactStatus.message}</div>
+              )}
+              <button type="submit" disabled={contactLoading} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60">
+                {contactLoading ? "Sending..." : "Send message"} <Send size={15} />
+              </button>
+            </form>
+          </div>
+        </Section>
+
+        <footer className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 border-t border-white/10 px-5 py-8 text-sm text-white/40 sm:flex-row sm:px-8">
+          <p><span className="font-display font-bold text-white">Nihala M. S.</span> · Built with React</p>
+          <button onClick={() => goTo("overview")} className="inline-flex items-center gap-2 text-violet-300 hover:text-white">Back to top <ArrowUpRight size={14} /></button>
+        </footer>
+      </main>
+
+      {/* FLOATING PORTFOLIO TWIN */}
+      {!twinOpen && (
+        <motion.button type="button" onClick={openTwin} aria-label="Open Portfolio Twin chat" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2, type: "spring" }}
+          className="fixed bottom-5 right-5 z-[70] flex items-center gap-3 rounded-full bg-violet-600 p-3.5 shadow-xl shadow-violet-900/60 transition hover:-translate-y-1 hover:bg-violet-500 sm:bottom-7 sm:right-7 sm:px-5 sm:py-3.5">
+          <Bot size={22} />
+          <span className="hidden text-sm font-semibold sm:block">Ask my AI twin</span>
+        </motion.button>
       )}
+      <AnimatePresence>{twinOpen && <PortfolioAssistant onClose={() => setTwinOpen(false)} />}</AnimatePresence>
     </div>
   );
 }
