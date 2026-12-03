@@ -69,8 +69,8 @@ export const rawProjects = [
     tech: ["React", "JavaScript", "REST API"], live: "", github: "" },
 ];
 
-// each project gets its own hue so the grid feels varied but stays in the violet family
-export const projects = rawProjects.map((p, i) => ({ ...p, hue: 250 + ((i * 23) % 90) }));
+// each project gets its own hue so the grid feels varied but stays in the teal family
+export const projects = rawProjects.map((p, i) => ({ ...p, hue: 150 + ((i * 23) % 70) }));
 
 export const certifications = [
   { title: "Fundamentals of Digital Marketing", organization: "Google Skillshop", year: "2026", icon: Award,
