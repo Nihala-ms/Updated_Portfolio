@@ -9,6 +9,7 @@ import { projects, certifications, journey, skillGroups, techStack, roles } from
 import { apiRequest } from "./api";
 import { content } from "./content";
 import PortfolioAssistant from "./Twin";
+import { SpaceBackdrop, Orbit, Letters } from "./SpaceFx";
 
 /* ========================= CONSTANTS ========================= */
 
@@ -395,6 +396,7 @@ export default function App() {
       {/* ambient background */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[900px] overflow-hidden">
         <div className="dots absolute inset-0" />
+        <SpaceBackdrop />
         <div className="glow absolute -left-32 top-10 h-[420px] w-[420px] rounded-full bg-brand-600/25 blur-[110px]" />
         <div className="glow absolute -right-20 top-52 h-[360px] w-[360px] rounded-full bg-warm-500/15 blur-[110px]" style={{ animationDelay: "-8s" }} />
       </div>
@@ -451,7 +453,7 @@ export default function App() {
               Open to entry-level web developer roles
             </motion.p>
             <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.7 }}
-              className="font-display text-5xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-7xl xl:text-8xl">Hi, I'm Nihala.</motion.h1>
+              className="font-display text-5xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-7xl xl:text-8xl"><Letters text="Hi, I'm Nihala." /></motion.h1>
             <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.7 }}
               className="mt-3 min-h-[1.2em] font-display text-2xl font-medium text-white/80 sm:text-4xl">I'm <Typer words={roles} /></motion.p>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="mt-7 max-w-xl leading-8 text-white/60">
@@ -468,7 +470,7 @@ export default function App() {
               <a href="https://linkedin.com/in/nihala-ms" target="_blank" rel="noreferrer" aria-label="LinkedIn" className="rounded-xl border border-white/15 p-3.5 text-white/70 transition hover:text-white"><FaLinkedinIn size={18} /></a>
             </motion.div>
           </div>
-          <div className="flex justify-center lg:justify-end"><HeroWork onPick={pickProject} /></div>
+          <div className="flex justify-center lg:justify-end"><Orbit><HeroWork onPick={pickProject} /></Orbit></div>
 
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:col-span-2 lg:grid-cols-4">
             {stats.map((s) => (
@@ -529,7 +531,7 @@ export default function App() {
             <h3 className="font-display text-2xl font-bold sm:text-3xl">Featured projects</h3>
             <p className="mt-2 text-white/55">Every project here was built by me personally.</p>
           </Reveal>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="fx-count grid gap-5 md:grid-cols-2">
             {featured.map((p, i) => (
               <Reveal key={p.title} delay={i * 0.06} className={`h-full ${i === 0 ? "md:col-span-2" : ""}`}><FeaturedCard p={p} onPick={pickProject} /></Reveal>
             ))}

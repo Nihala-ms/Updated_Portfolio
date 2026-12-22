@@ -49,7 +49,7 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
       <motion.section
         role="dialog" aria-label="Portfolio Twin chat"
         initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="fixed bottom-4 right-4 z-[90] flex h-[min(680px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0b1f23] shadow-2xl shadow-black/60 sm:bottom-6 sm:right-6"
+        className="fixed bottom-4 right-4 z-[90] flex h-[min(680px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel shadow-2xl shadow-black/60 sm:bottom-6 sm:right-6"
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4">
           <div className="flex items-center gap-3">

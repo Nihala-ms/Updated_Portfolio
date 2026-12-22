@@ -70,14 +70,13 @@ export const rawProjects = [
 ];
 
 // each project gets its own hue so the grid feels varied but stays in the teal family
-export const projects = rawProjects.map((p, i) => ({ ...p, hue: 150 + ((i * 23) % 70) }));
-
+export const projects = rawProjects.map((p, i) => ({ ...p, hue: 250 + ((i * 23) % 70) }));
 export const certifications = [
   { title: "Fundamentals of Digital Marketing", organization: "Google Skillshop", year: "2026", icon: Award,
     description: "Completed foundational learning in digital marketing concepts and online marketing practices." },
   { title: "MERN Stack Development Course & Internship Program", organization: "Luminar Technolab", year: "2025–2026", icon: Code2,
     description: "Training in modern full-stack web development using React, Node.js, Express, and MongoDB." },
-  { title: "Python Django Course", organization: "Vidhya Academy of Science and Technology", year: "2024", icon: Terminal,
+  { title: "Python Django Course", organization: "Vidya Academy of Science and Technology", year: "2024", icon: Terminal,
     description: "Completed Python Django course training through the institution's IT centre." },
   { title: "Office Automation", organization: "Little Flower College, Guruvayoor", year: "", icon: FileText,
     description: "Completed Office Automation training during college studies." },
