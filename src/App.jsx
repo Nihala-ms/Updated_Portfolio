@@ -24,7 +24,7 @@ const shots = {
 // public/ ഫോൾഡറിലെ യഥാർത്ഥ വീഡിയോ ഫയലിന്റെ പേര് ഇവിടെ നൽകുക
 const FIGMA_VIDEO_FILE = "figma-cravings.mp4";
 const figmaVideoSrc = `/${encodeURI(FIGMA_VIDEO_FILE)}`;
-const figmaPrototypeUrl = "നിന്റെ_FIGMA_PROTOTYPE_LINK";
+const figmaPrototypeUrl = "https://www.figma.com/proto/KbpxDm2jaXlcqhbTueuRqZ/junk-food?node-id=0-1&t=C7HSoWTb3pFO8Hzn-1";
 
 const featured = content.featured.map((t) => projects.find((p) => p.title === t)).filter(Boolean);
 // Small practice apps are left out so the stronger work stands out.
@@ -255,7 +255,7 @@ export default function App() {
             />
           ) : (
             <div className="flex aspect-video max-h-[340px] w-full items-center justify-center rounded-xl border border-current/20 px-4 text-center font-display text-lg font-bold">
-              public/{FIGMA_VIDEO_FILE} ലോഡ് ആയില്ല — ഫയൽ പേര് പരിശോധിക്കുക
+              public/{FIGMA_VIDEO_FILE} 
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
