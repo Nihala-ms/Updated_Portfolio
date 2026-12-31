@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Bot, Send, X } from "lucide-react";
@@ -69,7 +68,7 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
         type="button"
         aria-label="Close Portfolio Twin"
         onClick={onClose}
-        className="fixed inset-0 z-[80] bg-stone-900/30 backdrop-blur-[2px]"
+        className="fixed inset-0 z-[80] bg-[#261D17]/30 backdrop-blur-[2px]"
       />
 
       <motion.section
@@ -77,22 +76,22 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
         aria-label="Portfolio Twin chat"
         initial={{ opacity: 0, y: 30, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="fixed bottom-4 right-4 z-[90] flex h-[min(680px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#dce6dc] bg-[#fafaf5] shadow-2xl shadow-stone-900/15 sm:bottom-6 sm:right-6"
+        className="fixed bottom-4 right-4 z-[90] flex h-[min(680px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#DFD2C2] bg-[#FAF7F2] shadow-2xl shadow-[#261D17]/15 sm:bottom-6 sm:right-6"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e3e9df] bg-[#f2f5ed] p-4">
+        <div className="flex items-center justify-between border-b border-[#E5D7C6] bg-[#E8D8C3] p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-[#dce9d9] p-2.5 text-[#356b46]">
+            <div className="rounded-xl bg-[#6E4E37] p-2.5 text-[#FAF7F2]">
               <Bot size={20} />
             </div>
 
             <div>
-              <h3 className="font-display font-bold text-[#243b2b]">
+              <h3 className="font-display font-bold text-[#261D17]">
                 Portfolio Twin
               </h3>
 
-              <p className="flex items-center gap-1.5 text-xs text-[#718174]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4c9b62]" />
+              <p className="flex items-center gap-1.5 text-xs text-[#6B5A4E]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#6E4E37]" />
                 Ask about my developer profile
               </p>
             </div>
@@ -101,14 +100,14 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
           <button
             onClick={onClose}
             aria-label="Close assistant"
-            className="rounded-lg p-2 text-[#718174] transition hover:bg-[#e5ecdf] hover:text-[#294b35]"
+            className="rounded-lg p-2 text-[#5A4638] transition hover:bg-[#D9C4AA] hover:text-[#261D17]"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Chat Messages */}
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#fafaf5] p-4">
+        <div className="flex-1 space-y-3 overflow-y-auto bg-[#FAF7F2] p-4">
           {messages.map((m, i) => (
             <div
               key={i}
@@ -119,8 +118,8 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
               <div
                 className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
                   m.role === "user"
-                    ? "rounded-br-md bg-[#477b51] text-white"
-                    : "rounded-bl-md border border-[#e3e9df] bg-white text-[#405347] shadow-sm"
+                    ? "rounded-br-md bg-[#6E4E37] text-[#FAF7F2]"
+                    : "rounded-bl-md border border-[#E5D7C6] bg-[#F3ECE2] text-[#2D221B] shadow-sm"
                 }`}
               >
                 {m.text}
@@ -129,8 +128,8 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
           ))}
 
           {loading && (
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-[#e3e9df] bg-white px-4 py-3 text-sm text-[#477b51]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#60966a]" />
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E5D7C6] bg-[#F3ECE2] px-4 py-3 text-sm text-[#6E4E37]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#6E4E37]" />
               Thinking...
             </div>
           )}
@@ -161,7 +160,7 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
                   key={item}
                   disabled={loading}
                   onClick={() => sendMessage(item)}
-                  className="rounded-full border border-[#cbdcc9] bg-[#f1f5ed] px-3 py-2 text-xs text-[#477b51] transition hover:border-[#477b51] hover:bg-[#e5eee2] disabled:opacity-50"
+                  className="rounded-full border border-[#D4C1AA] bg-[#EFE5D8] px-3 py-2 text-xs text-[#5A402E] transition hover:border-[#6E4E37] hover:bg-[#E8D8C3] disabled:opacity-50"
                 >
                   {item}
                 </button>
@@ -178,21 +177,21 @@ export default function PortfolioAssistant({ onClose, initialQuestion }) {
             e.preventDefault();
             sendMessage();
           }}
-          className="flex gap-2 border-t border-[#e3e9df] bg-[#f5f6f0] p-3"
+          className="flex gap-2 border-t border-[#E5D7C6] bg-[#F2EAE0] p-3"
         >
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about Nihala..."
             disabled={loading}
-            className="min-w-0 flex-1 rounded-xl border border-[#dce5d8] bg-white px-4 py-3 text-sm text-[#354b3b] outline-none placeholder:text-[#9aa89a] focus:border-[#63916a] focus:ring-2 focus:ring-[#63916a]/10"
+            className="min-w-0 flex-1 rounded-xl border border-[#D8C7B4] bg-[#FAF7F2] px-4 py-3 text-sm text-[#261D17] outline-none placeholder:text-[#9A8879] focus:border-[#6E4E37] focus:ring-2 focus:ring-[#6E4E37]/15"
           />
 
           <button
             type="submit"
             disabled={loading || !question.trim()}
             aria-label="Send question"
-            className="rounded-xl bg-[#477b51] p-3 text-white transition hover:bg-[#356b46] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#6E4E37] p-3 text-[#FAF7F2] transition hover:bg-[#573D2A] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send size={18} />
           </button>

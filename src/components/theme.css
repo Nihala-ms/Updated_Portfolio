@@ -1,0 +1,26 @@
+:root, :root[data-theme="dark"] { color-scheme: dark; --bg:#0c0a09; --ink:#f7f1e8; --muted:#bdb0a2; --card:#171310; --soft:#211a15; --line:#4a3c30; --accent:#d4a373; --on:#1a120b; }
+:root[data-theme="light"] { color-scheme: light; --bg:#faf6ee; --ink:#2e2017; --muted:#6e5a4a; --card:#fffdf8; --soft:#efe2cf; --line:#dcc8ae; --accent:#8b5a3c; --on:#fffaf2; }
+body { background: var(--bg); }
+
+/* Recolour the existing green sections for both modes */
+[class~="bg-[#f1f3ec]"] { background: var(--bg) !important; }
+[class~="text-[#12261d]"] { color: var(--ink) !important; }
+[class~="bg-[#fbfbf6]"] { background: var(--card) !important; }
+[class~="bg-[#dfe8d8]"] { background: var(--soft) !important; }
+[class~="bg-[#17382b]"] { background: var(--accent) !important; color: var(--on) !important; }
+[class~="text-[#3d5549]"] { color: var(--muted) !important; }
+[class~="text-[#3f6b54]"], [class~="text-[#2f5441]"] { color: var(--accent) !important; }
+[class~="bg-[#5c9c6f]"] { background: var(--accent) !important; }
+[class*="border-[#17382b]"] { border-color: var(--line) !important; }
+[class~="hover:bg-[#17382b]"]:hover { background: var(--accent) !important; color: var(--on) !important; }
+
+/* Motion */
+.marquee-track { animation: slide 28s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes slide { to { transform: translateX(-50%); } }
+article img { transition: transform .6s ease; }
+article:hover img { transform: scale(1.04) rotate(-.6deg); }
+a[class*="rounded-full"], button[class*="rounded-full"] { transition: transform .2s ease, box-shadow .2s ease; }
+a[class*="rounded-full"]:hover, button[class*="rounded-full"]:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(139, 90, 60, .25); }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } article:hover img { transform: none; } }
+.avatar-fade { -webkit-mask-image: radial-gradient(ellipse 75% 90% at 50% 70%, #000 65%, transparent 100%); mask-image: radial-gradient(ellipse 75% 90% at 50% 70%, #000 65%, transparent 100%); }

@@ -1,55 +1,92 @@
 import { useState } from "react";
-import { motion, useScroll } from "framer-motion";
-import { ArrowUpRight, Bot, Download, Send } from "lucide-react";
-import { FaGithub, FaLinkedinIn } from "react-icons/fa";
+import { AnimatePresence, motion, useScroll } from "framer-motion";
+import { ArrowUpRight, Bot, Send } from "lucide-react";
+import { FaGithub } from "react-icons/fa";
 import { projects, certifications, journey, skillGroups } from "./portfolioData";
 import { apiRequest } from "./api";
 import { content } from "./content";
 import PortfolioAssistant from "./Twin";
+import Hero, { Header } from "./components/NewHero";
 
 const images = import.meta.glob("./assets/images/*.png", { eager: true, import: "default" });
-const shots = { "Everyday Kitchens": "everyday", "Insurance Management System": "prj1", TripMate: "project8", SmartMoney: "project5", "CareerPrep AI": "image", "E-commerce Website": "prj3" };
+const shots = {
+  "Everyday Kitchens": "everyday",
+  "Insurance Management System": "prj1",
+  TripMate: "project8",
+  SmartMoney: "project5",
+  "CareerPrep AI": "image",
+  "E-commerce Website": "prj3",
+  "Weather App": "project7",
+  CineSpot: "project6",
+  "Novena Care+": "project2",
+};
+
+// public/ ഫോൾഡറിലെ യഥാർത്ഥ വീഡിയോ ഫയലിന്റെ പേര് ഇവിടെ നൽകുക
+const FIGMA_VIDEO_FILE = "figma-cravings.mp4";
+const figmaVideoSrc = `/${encodeURI(FIGMA_VIDEO_FILE)}`;
+const figmaPrototypeUrl = "നിന്റെ_FIGMA_PROTOTYPE_LINK";
+
 const featured = content.featured.map((t) => projects.find((p) => p.title === t)).filter(Boolean);
-const others = projects.filter((p) => !content.featured.includes(p.title) && (p.live || p.github));
-const track = (name, params = {}) => { try { window.gtag?.("event", name, params); } catch { /* analytics unavailable */ } };
+// Small practice apps are left out so the stronger work stands out.
+const basic = ["Cake Gallery", "Recipe App", "Task Manager"];
+const others = projects
+  .filter((p) => !content.featured.includes(p.title) && !basic.includes(p.title) && (p.live || p.github))
+  .sort((a, b) => (b.title === "Weather App") - (a.title === "Weather App"));
+const track = (name, params = {}) => {
+  try {
+    window.gtag?.("event", name, params);
+  } catch {
+    /* analytics unavailable */
+  }
+};
 
 const pill = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition hover:-translate-y-0.5";
-const input = "w-full border-b border-[#17382b]/30 bg-transparent py-3 outline-none focus:border-[#17382b]";
-const themes = ["bg-[#17382b] text-[#f4f5ee]", "bg-[#dfe8d8] text-[#12261d]", "bg-[#fbfbf6] text-[#12261d]"];
+const input = "w-full border-b border-[var(--line)] bg-transparent py-3 outline-none focus:border-[var(--accent)]";
+const themes = ["bg-[var(--accent)] text-[var(--on)]", "bg-[var(--soft)] text-[var(--ink)]", "bg-[var(--card)] text-[var(--ink)]"];
 
 const Rise = ({ children, className = "", delay = 0 }) => (
-  <motion.div className={className} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
+  <motion.div
+    className={className}
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true }}
+    transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+  >
+    {children}
+  </motion.div>
 );
 const Heading = ({ n, children }) => (
-  <Rise className="mb-10 mt-28 flex items-baseline gap-4 border-t border-[#17382b]/20 pt-6">
-    <span className="font-mono text-sm text-[#3f6b54]">{n}</span><h2 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">{children}</h2>
+  <Rise className="mb-10 mt-28">
+    <h2 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">{children}</h2>
+    <motion.div
+      initial={{ width: 0 }}
+      whileInView={{ width: 96 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.8 }}
+      className="mt-4 h-1.5 rounded-full bg-[var(--accent)]"
+    />
   </Rise>
 );
 const Links = ({ p }) => (
   <div className="flex gap-5 text-sm font-semibold">
-    {p.live && <a href={p.live} target="_blank" rel="noreferrer" onClick={() => track("view_project", { project: p.title })} className="inline-flex items-center gap-1 underline underline-offset-4">Live demo <ArrowUpRight size={15} /></a>}
-    {p.github && <a href={p.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 underline underline-offset-4"><FaGithub size={14} /> Code</a>}
+    {p.live && (
+      <a
+        href={p.live}
+        target="_blank"
+        rel="noreferrer"
+        onClick={() => track("view_project", { project: p.title })}
+        className="inline-flex items-center gap-1 underline underline-offset-4"
+      >
+        Live demo <ArrowUpRight size={15} />
+      </a>
+    )}
+    {p.github && (
+      <a href={p.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 underline underline-offset-4">
+        <FaGithub size={14} /> Code
+      </a>
+    )}
   </div>
 );
-
-// Interactive illustration of how a request travels through a MERN app.
-const layers = [["React", "You click a button in the UI"], ["Express + Node", "The API validates the request"], ["MongoDB", "Data is stored and read"], ["React", "The screen updates"]];
-function Stack() {
-  const [run, setRun] = useState(0);
-  return (
-    <div className="rounded-[2rem] border border-[#17382b]/15 bg-[#fbfbf6] p-6 shadow-2xl shadow-[#17382b]/10">
-      <p className="mb-4 font-mono text-xs text-[#3f6b54]">how I build a feature</p>
-      <ol key={run} className="space-y-2">
-        {layers.map(([name, text], i) => (
-          <motion.li key={i} initial={{ backgroundColor: "#eef1e8", x: 0 }} animate={{ backgroundColor: ["#eef1e8", "#c9ee8b", "#dfe8d8"], x: [0, 12, 0] }} transition={{ delay: 0.3 + i * 0.6, duration: 0.6 }} className="rounded-2xl px-4 py-3">
-            <p className="font-display font-bold">{name}</p><p className="text-sm text-[#3d5549]">{text}</p>
-          </motion.li>
-        ))}
-      </ol>
-      <button type="button" onClick={() => setRun(run + 1)} className={`${pill} mt-4 bg-[#17382b] text-white`}>Send a request ▶</button>
-    </div>
-  );
-}
 
 export default function App() {
   const [twinOpen, setTwinOpen] = useState(false);
@@ -58,8 +95,16 @@ export default function App() {
   const [status, setStatus] = useState("");
   const { scrollYProgress } = useScroll();
   const [copied, setCopied] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  const [figmaVideoFailed, setFigmaVideoFailed] = useState(false);
   const copyEmail = async () => {
-    try { await navigator.clipboard.writeText(content.email); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.location.href = `mailto:${content.email}`; }
+    try {
+      await navigator.clipboard.writeText(content.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${content.email}`;
+    }
   };
   const change = (key) => (e) => setContact({ ...contact, [key]: e.target.value });
 
@@ -84,103 +129,298 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f1f3ec] text-[#12261d]">
-      <motion.div style={{ scaleX: scrollYProgress }} className="fixed inset-x-0 top-0 z-50 h-1 origin-left bg-[#5c9c6f]" />
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm font-semibold">
-        <a href="#top" className="font-display text-lg font-bold">Nihala M. S</a>
-        <nav className="flex gap-5">{["projects", "skills", "experience", "contact"].map((id) => <a key={id} href={`#${id}`} className="capitalize hover:underline">{id}</a>)}</nav>
-      </header>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+      <motion.div style={{ scaleX: scrollYProgress }} className="fixed inset-x-0 top-0 z-50 h-1 origin-left bg-[var(--accent)]" />
+      <Header />
       <main id="top" className="mx-auto max-w-6xl px-5">
-        <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.3fr_.7fr] lg:py-20">
-          <div>
-            <p className="mb-6 inline-block rounded-full bg-[#dfe8d8] px-4 py-2 text-sm font-semibold">● Open to entry-level developer roles</p>
-            <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
-              {"I build the whole web app, screen to database.".split(" ").map((w, i) => (
-                <motion.span key={i} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} className="mr-[.25em] inline-block">{w}</motion.span>
-              ))}
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-[#3d5549]">Nihala M. S, MERN Stack Developer. MCA graduate working with React, Node.js, Express and MongoDB, plus SEO and analytics.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#projects" className={`${pill} bg-[#17382b] text-white`}>See my work</a>
-              <a href="/resume.pdf" target="_blank" rel="noreferrer" onClick={() => track("resume_download", { location: "hero" })} className={`${pill} border border-[#17382b]`}><Download size={15} /> Resume</a>
-              <a href="https://github.com/Nihala-ms" target="_blank" rel="noreferrer" aria-label="GitHub" className={`${pill} border border-[#17382b]/30`}><FaGithub size={18} /></a>
-              <a href="https://linkedin.com/in/nihala-ms" target="_blank" rel="noreferrer" aria-label="LinkedIn" className={`${pill} border border-[#17382b]/30`}><FaLinkedinIn size={18} /></a>
-            </div>
-          </div>
-          <Stack />
-        </section>
+        <Hero />
 
-        <div id="projects"><Heading n="01">Selected work</Heading></div>
+        <div id="projects">
+          <Heading n="01">Selected work</Heading>
+        </div>
         <div>
           {featured.map((p, i) => {
             const src = images[`./assets/images/${shots[p.title]}.png`];
             return (
-              <article key={p.title} style={{ top: 24 + i * 14 }} className={`mb-8 grid gap-8 rounded-[2rem] p-6 shadow-[0_-8px_30px_rgba(18,38,29,.12)] sm:p-10 lg:sticky lg:min-h-[420px] lg:grid-cols-[.8fr_1.2fr] ${themes[i % 3]}`}>
+              <article
+                key={p.title}
+                style={{ top: 24 + i * 14 }}
+                className={`mb-8 grid gap-8 rounded-[2rem] p-6 shadow-[0_-8px_30px_rgba(18,38,29,.12)] sm:p-10 lg:sticky lg:min-h-[420px] lg:grid-cols-[.8fr_1.2fr] ${themes[i % 3]}`}
+              >
                 <div className="flex flex-col justify-center gap-4">
                   <p className="font-mono text-xs opacity-70">0{i + 1} · {p.type}</p>
                   <h3 className="font-display text-3xl font-bold sm:text-4xl">{p.title}</h3>
                   <p className="leading-7 opacity-85">{p.description}</p>
-                  <p className="text-sm font-semibold">{p.tech.join("  /  ")}</p>
+                  <ul className="flex flex-wrap gap-2">
+                    {p.tech.map((t) => (
+                      <li key={t} className="rounded-full border border-current px-3 py-1 text-xs font-semibold">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
                   {content.caseStudies[p.title]?.challenge && (
-                    <p className="border-l-2 border-current pl-3 text-sm leading-6"><b>Challenge:</b> {content.caseStudies[p.title].challenge} {content.caseStudies[p.title].result}</p>
+                    <p className="border-l-2 border-current pl-3 text-sm leading-6">
+                      <b>Challenge:</b> {content.caseStudies[p.title].challenge} {content.caseStudies[p.title].result}
+                    </p>
                   )}
                   <Links p={p} />
                 </div>
                 <div className="group flex items-center overflow-hidden rounded-2xl">
-                  {src ? <img src={src} alt={`${p.title} screenshot`} loading="lazy" className="aspect-video w-full rounded-2xl object-cover object-top transition duration-700 group-hover:scale-105" />
-                    : <div className="flex aspect-video w-full items-center justify-center rounded-2xl border border-current/20 font-display text-3xl font-bold">{p.title}</div>}
+                  {src ? (
+                    <img
+                      src={src}
+                      alt={`${p.title} screenshot`}
+                      loading="lazy"
+                      className="aspect-video w-full rounded-2xl object-cover object-top transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex aspect-video w-full items-center justify-center rounded-2xl border border-current/20 font-display text-3xl font-bold">
+                      {p.title}
+                    </div>
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
         {others.length > 0 && (
-          <details className="mt-5">
-            <summary className="cursor-pointer text-sm font-semibold">More projects ({others.length})</summary>
-            <ul className="mt-3 space-y-2">{others.map((p) => <li key={p.title} className="flex flex-wrap justify-between gap-2 rounded-2xl bg-[#fbfbf6] px-5 py-3 text-sm">{p.title}<Links p={p} /></li>)}</ul>
-          </details>
+          <>
+            <div className="mt-10 text-center">
+              <button
+                type="button"
+                onClick={() => setShowMore(!showMore)}
+                aria-expanded={showMore}
+                className={`${pill} border border-[var(--accent)]`}
+              >
+                {showMore ? "Show fewer projects" : `More projects (${others.length})`}
+              </button>
+            </div>
+            <AnimatePresence>
+              {showMore && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <ul className="grid gap-4 pt-8 sm:grid-cols-2 lg:grid-cols-3">
+                    {others.map((p, i) => (
+                      <motion.li
+                        key={p.title}
+                        initial={{ opacity: 0, y: 30 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: (i % 3) * 0.1 }}
+                        whileHover={{ y: -8 }}
+                        className="flex flex-col justify-between gap-5 rounded-3xl border border-[var(--line)] bg-[var(--card)] p-6 hover:border-[var(--accent)]"
+                      >
+                        {shots[p.title] && (
+                          <div className="overflow-hidden rounded-2xl">
+                            <img
+                              src={images[`./assets/images/${shots[p.title]}.png`]}
+                              alt={`${p.title} screenshot`}
+                              loading="lazy"
+                              className="aspect-video w-full object-cover object-top transition duration-500 hover:scale-110"
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-sm text-[var(--accent)]">{p.type}</p>
+                          <h4 className="mt-1 font-display text-xl font-bold">{p.title}</h4>
+                        </div>
+                        <Links p={p} />
+                      </motion.li>
+                    ))}
+                  </ul>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
         )}
+
+        <div id="figma">
+          <Heading>Figma designs</Heading>
+        </div>
+        <Rise className="mx-auto max-w-2xl overflow-hidden rounded-[1.75rem] border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4">
+          {!figmaVideoFailed ? (
+            <video
+              src={figmaVideoSrc}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              onError={() => setFigmaVideoFailed(true)}
+              className="mx-auto max-h-[340px] w-full rounded-xl bg-black/5 object-contain"
+            />
+          ) : (
+            <div className="flex aspect-video max-h-[340px] w-full items-center justify-center rounded-xl border border-current/20 px-4 text-center font-display text-lg font-bold">
+              public/{FIGMA_VIDEO_FILE} ലോഡ് ആയില്ല — ഫയൽ പേര് പരിശോധിക്കുക
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
+            <div>
+              <p className="text-xs text-[var(--accent)]">Figma Prototype · Smart Animate</p>
+              <h3 className="mt-0.5 font-display text-xl font-bold">Choose Your Cravings</h3>
+            </div>
+            <a href={figmaPrototypeUrl} target="_blank" rel="noreferrer" className={`${pill} border border-[var(--accent)] px-4 py-2 text-xs`}>
+              Try Live Prototype <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </Rise>
 
         <h3 className="mb-4 mt-20 font-display text-2xl font-bold">How I work</h3>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {content.howIWork.map(([title, text], i) => (
-            <li key={title} className="rounded-3xl bg-[#dfe8d8] p-6 transition hover:-translate-y-1">
-              <p className="font-mono text-sm text-[#2f5441]">0{i + 1}</p><p className="mt-4 font-display text-xl font-bold">{title}</p><p className="mt-2 text-sm leading-6 text-[#3d5549]">{text}</p>
+            <li key={title} className="rounded-3xl bg-[var(--soft)] p-6 transition hover:-translate-y-1">
+              <p className="font-mono text-sm text-[var(--accent)]">0{i + 1}</p>
+              <p className="mt-4 font-display text-xl font-bold">{title}</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{text}</p>
             </li>
           ))}
         </ol>
 
-        <div id="skills"><Heading n="02">Toolkit</Heading></div>
+        <div id="skills">
+          <Heading n="02">Toolkit</Heading>
+        </div>
         {skillGroups.map((g) => (
-          <Rise key={g.title} className="grid gap-4 border-b border-[#17382b]/15 py-6 md:grid-cols-[14rem_1fr]">
+          <Rise key={g.title} className="grid gap-4 border-b border-[var(--line)] py-6 md:grid-cols-[14rem_1fr]">
             <h3 className="font-display text-xl font-bold">{g.title}</h3>
-            <div className="flex flex-wrap gap-2">{g.skills.map((k) => <span key={k} className="rounded-full border border-[#17382b]/25 px-4 py-1.5 text-sm transition hover:-translate-y-1 hover:bg-[#17382b] hover:text-white">{k}</span>)}</div>
+            <div className="flex flex-wrap gap-2">
+              {g.skills.map((k) => (
+                <span
+                  key={k}
+                  className="rounded-full border border-[var(--accent)]/25 px-4 py-1.5 text-sm transition hover:-translate-y-1 hover:bg-[var(--accent)] hover:text-white"
+                >
+                  {k}
+                </span>
+              ))}
+            </div>
           </Rise>
         ))}
 
-        <div id="experience"><Heading n="03">Journey</Heading></div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {journey.map((j, i) => <Rise key={j.title} delay={i * 0.1} className="rounded-3xl bg-[#fbfbf6] p-6"><p className="font-display text-3xl font-bold text-[#3f6b54]">{j.year}</p><h3 className="mt-6 font-bold">{j.title}</h3><p className="mt-1 text-sm text-[#3d5549]">{j.place}</p></Rise>)}
+        <div id="experience">
+          <Heading>Education and experience</Heading>
         </div>
-        <h3 className="mb-2 mt-12 font-display text-2xl font-bold">Certifications & publication</h3>
-        {certifications.map((c) => <Rise key={c.title} className="flex flex-wrap justify-between gap-2 border-b border-[#17382b]/15 py-4"><span className="font-semibold">{c.title}{content.certificateLinks[c.title] && <a href={content.certificateLinks[c.title]} target="_blank" rel="noreferrer" className="ml-2 underline">View</a>}</span><span className="text-sm text-[#3d5549]">{c.organization}{c.year && ` · ${c.year}`}</span></Rise>)}
+        <ol className="ml-3 border-l-2 border-[var(--line)]">
+          {journey.map((j, i) => (
+            <li key={j.title} className="relative pb-8 pl-8">
+              <span className="absolute -left-[9px] top-6 h-4 w-4 rounded-full border-4 border-[var(--bg)] bg-[var(--accent)]" />
+              <Rise delay={i * 0.1} className="rounded-3xl border border-[var(--line)] bg-[var(--card)] p-6">
+                <p className="text-sm font-semibold text-[var(--accent)]">
+                  {j.year}, {j.tag}
+                </p>
+                <h3 className="mt-2 font-display text-xl font-bold">{j.title}</h3>
+                <p className="mt-1 text-[var(--muted)]">{j.place}</p>
+              </Rise>
+            </li>
+          ))}
+        </ol>
 
-        <div id="contact"><Heading n="04">Let’s talk</Heading></div>
-        <form onSubmit={submit} className="grid gap-5 rounded-[2rem] bg-[#dfe8d8] p-6 sm:grid-cols-2 sm:p-10">
-          <input required minLength={2} maxLength={100} value={contact.name} onChange={change("name")} placeholder="Your name" aria-label="Your name" className={input} />
-          <input required type="email" maxLength={254} value={contact.email} onChange={change("email")} placeholder="Email address" aria-label="Email address" className={input} />
-          <textarea required minLength={5} maxLength={5000} rows={4} value={contact.message} onChange={change("message")} placeholder="Message" aria-label="Message" className={`${input} sm:col-span-2`} />
-          <button disabled={loading} className={`${pill} w-fit bg-[#17382b] text-white disabled:opacity-60`}>{loading ? "Sending..." : "Send message"} <Send size={15} /></button>
-          <a href={`mailto:${content.email}`} className="self-center break-all text-sm font-semibold underline">{content.email}</a>
-          <button type="button" onClick={copyEmail} className="w-fit text-sm font-semibold underline underline-offset-4" aria-live="polite">{copied ? "Email copied ✓" : "Copy email"}</button>
-          {status && <p role="status" className="text-sm sm:col-span-2">{status}</p>}
-        </form>
+        <div id="certificates">
+          <Heading>Certificates and publication</Heading>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {certifications.map(({ icon: Icon, ...c }, i) => (
+            <Rise key={c.title} delay={(i % 3) * 0.1} className="rounded-3xl bg-[var(--soft)] p-6">
+              {Icon && <Icon className="text-[var(--accent)]" size={28} />}
+              <h3 className="mt-4 font-bold">{c.title}</h3>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {c.organization}
+                {c.year && `, ${c.year}`}
+              </p>
+              {content.certificateLinks[c.title] && (
+                <a href={content.certificateLinks[c.title]} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold underline">
+                  View certificate
+                </a>
+              )}
+            </Rise>
+          ))}
+        </div>
+
+        <div id="contact">
+          <Heading n="04">Let’s talk</Heading>
+        </div>
+        <div className="grid overflow-hidden rounded-[2rem] border border-[var(--line)] bg-[var(--card)] lg:grid-cols-[.8fr_1.2fr]">
+          <Rise className="bg-[var(--soft)] p-8 sm:p-10">
+            <h3 className="font-display text-3xl font-bold">Hiring a developer?</h3>
+            <p className="mt-4 leading-7 text-[var(--muted)]">I am open to entry-level developer roles. Send me a message or reach me here.</p>
+            <ul className="mt-8 space-y-3 font-semibold">
+              <li>
+                <a className="underline" href="https://github.com/Nihala-ms" target="_blank" rel="noreferrer">
+                  GitHub
+                </a>
+              </li>
+              <li>
+                <a className="underline" href="https://linkedin.com/in/nihala-ms" target="_blank" rel="noreferrer">
+                  LinkedIn
+                </a>
+              </li>
+              <li>
+                <a
+                  className="underline"
+                  href="/resume.pdf"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => track("resume_download", { location: "contact" })}
+                >
+                  Resume
+                </a>
+              </li>
+            </ul>
+          </Rise>
+          <form onSubmit={submit} className="grid content-start gap-5 p-6 sm:grid-cols-2 sm:p-10">
+            <input required minLength={2} maxLength={100} value={contact.name} onChange={change("name")} placeholder="Your name" aria-label="Your name" className={input} />
+            <input required type="email" maxLength={254} value={contact.email} onChange={change("email")} placeholder="Email address" aria-label="Email address" className={input} />
+            <textarea
+              required
+              minLength={5}
+              maxLength={5000}
+              rows={4}
+              value={contact.message}
+              onChange={change("message")}
+              placeholder="Message"
+              aria-label="Message"
+              className={`${input} sm:col-span-2`}
+            />
+            <button disabled={loading} className={`${pill} w-fit bg-[var(--accent)] text-[var(--on)] disabled:opacity-60`}>
+              {loading ? "Sending..." : "Send message"} <Send size={15} />
+            </button>
+            <a href={`mailto:${content.email}`} className="self-center break-all text-sm font-semibold underline">
+              {content.email}
+            </a>
+            <button type="button" onClick={copyEmail} className="w-fit text-sm font-semibold underline underline-offset-4" aria-live="polite">
+              {copied ? "Email copied ✓" : "Copy email"}
+            </button>
+            {status && (
+              <p role="status" className="text-sm sm:col-span-2">
+                {status}
+              </p>
+            )}
+          </form>
+        </div>
       </main>
-      <footer className="pb-24 pt-8 text-center text-sm text-[#3d5549]">© {new Date().getFullYear()} Nihala M. S</footer>
+      <footer className="mt-24 border-t border-[var(--line)] px-5 pb-24 pt-10 text-center">
+        <a href="#top" className="font-display text-2xl font-bold hover:text-[var(--accent)]">
+          Back to top
+        </a>
+        <p className="mt-3 text-sm text-[var(--muted)]">© {new Date().getFullYear()} Nihala M. S</p>
+      </footer>
       {twinOpen ? (
-        <div className="text-white"><PortfolioAssistant onClose={() => setTwinOpen(false)} /></div>
+        <div className="text-white">
+          <PortfolioAssistant onClose={() => setTwinOpen(false)} />
+        </div>
       ) : (
-        <button type="button" onClick={() => { setTwinOpen(true); track("open_ai_twin"); }} className={`${pill} fixed bottom-4 right-4 z-[70] bg-[#17382b] text-white shadow-xl`}><Bot size={18} /> Ask my AI twin</button>
+        <button
+          type="button"
+          onClick={() => {
+            setTwinOpen(true);
+            track("open_ai_twin");
+          }}
+          className={`${pill} fixed bottom-4 right-4 z-[70] bg-[var(--accent)] text-[var(--on)] shadow-xl`}
+        >
+          <Bot size={18} /> <span className="sr-only sm:not-sr-only">Ask my AI twin</span>
+        </button>
       )}
     </div>
   );
